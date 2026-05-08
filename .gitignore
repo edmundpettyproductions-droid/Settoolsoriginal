@@ -1,0 +1,25 @@
+# Large binary installers
+*.exe
+*.7z.exe
+PortableGit/
+
+# API keys — never commit
+files/.env
+files/.env.example.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Local Claude session data
+.claude/
+
+# Archives
+files.zip
+
+# OS
+.DS_Store
+Thumbs.db

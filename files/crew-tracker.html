@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Set Tools</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0e0f;--bg2:#161618;--bg3:#1e1e21;--bg4:#252529;
+  --border:#2e2e34;--border2:#3a3a42;
+  --text:#e8e8ec;--text2:#9a9aaa;--text3:#5c5c6e;
+  --accent:#f0c040;--accent2:#c49a20;--danger:#e05a5a;--success:#4caf7d;
+  --radius:4px;
+  --font:'Barlow',sans-serif;--mono:'DM Mono',monospace;--cond:'Barlow Condensed',sans-serif;
+  --uh-h:76px;--nav-h:48px;--above-nav:114px;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;min-height:100vh;user-select:none}
+
+/* ── UNIVERSAL HEADER ── */
+#uh{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 14px;height:var(--uh-h);position:sticky;top:0;z-index:200;gap:0;flex-shrink:0}
+.uh-left{display:flex;align-items:center;gap:10px;flex-shrink:0;padding-right:12px}
+.uh-clock-wrap{display:flex;flex-direction:column;gap:2px}
+#uh-clock12{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--text);letter-spacing:.02em;white-space:nowrap;line-height:1}
+#uh-clock24{font-family:var(--mono);font-size:11px;color:var(--text3);letter-spacing:.02em;white-space:nowrap}
+.uh-dt{display:flex;flex-direction:column;gap:1px}
+.uh-dayname{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase}
+.uh-date{font-family:var(--mono);font-size:11px;color:var(--text2)}
+.uh-datenum{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.uh-vsep{width:1px;background:var(--border);align-self:stretch;margin:10px 8px;flex-shrink:0}
+.uh-fields{display:flex;align-items:center;gap:1px;flex:1;overflow:hidden}
+.uh-group{display:flex;align-items:center;gap:1px}
+
+/* ── UH Text fields ── */
+.uh-field{display:flex;flex-direction:column;gap:1px;padding:4px 7px;border-radius:var(--radius);min-width:52px;cursor:pointer;transition:background .15s;position:relative}
+.uh-field.no-edit{cursor:default}
+.uh-field:not(.no-edit):hover{background:var(--bg3)}
+.uh-flabel{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.uh-fval{font-family:var(--mono);font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.uh-fval.empty{color:var(--text3)}
+.uh-finput{font-family:var(--mono);font-size:13px;background:var(--bg4);border:1px solid var(--accent);border-radius:2px;color:var(--text);padding:1px 5px;outline:none;width:100%;display:none;user-select:text}
+
+/* ── UH Time fields (dual-line) ── */
+.uh-tfield{display:flex;flex-direction:column;gap:0;padding:4px 7px;border-radius:var(--radius);min-width:80px;cursor:pointer;transition:background .15s;position:relative}
+.uh-tfield.no-edit{cursor:default}
+.uh-tfield:not(.no-edit):hover{background:var(--bg3)}
+.uh-tf-wrap{display:flex;flex-direction:column;gap:2px}
+.uh-tf-main{font-family:var(--mono);font-size:13px;color:var(--text);white-space:nowrap;line-height:1.2}
+.uh-tf-main.accent{color:var(--accent);font-weight:500}
+.uh-tf-main.empty{color:var(--text3)}
+.uh-tf-sub{font-family:var(--mono);font-size:9px;color:var(--text3);white-space:nowrap}
+
+/* ── Weather ── */
+.uh-weather{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;min-width:72px;padding-left:10px}
+.uh-wtemp{font-family:var(--mono);font-size:15px;font-weight:500;color:var(--text);white-space:nowrap}
+.uh-wcond{font-family:var(--mono);font-size:10px;color:var(--text3);white-space:nowrap}
+
+/* ── NAV ── */
+nav{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;height:var(--nav-h);position:sticky;top:var(--above-nav);z-index:100;gap:32px}
+.nav-logo{font-family:var(--cond);font-size:18px;font-weight:700;letter-spacing:.08em;color:var(--accent);text-transform:uppercase;cursor:pointer}
+.nav-links{display:flex;gap:4px}
+.nav-link{padding:6px 14px;border-radius:var(--radius);color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;letter-spacing:.02em;transition:color .15s,background .15s;border:none;background:none;font-family:var(--font)}
+.nav-link:hover{color:var(--text);background:var(--bg3)}
+.nav-link.active{color:var(--accent);background:var(--bg3)}
+.nav-link.off{opacity:.35;cursor:default;pointer-events:none}
+.page{display:none}.page.active{display:block}
+
+/* ── HOME ── */
+.home{max-width:1100px;margin:0 auto;padding:80px 32px 60px}
+.home-header{margin-bottom:64px}
+.home-header h1{font-family:var(--cond);font-size:56px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1;color:var(--text);margin-bottom:12px}
+.home-header h1 span{color:var(--accent)}
+.home-header p{color:var(--text2);font-size:16px;max-width:480px;line-height:1.6}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.tool-card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:28px 24px;cursor:pointer;transition:border-color .15s,background .15s;position:relative;overflow:hidden}
+.tool-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);opacity:0;transition:opacity .15s}
+.tool-card:hover{border-color:var(--border2);background:var(--bg3)}
+.tool-card:hover::before{opacity:1}
+.tool-card.ph{opacity:.4;cursor:default}
+.tool-card.ph:hover{border-color:var(--border);background:var(--bg2)}
+.tool-card.ph::before{display:none}
+.tool-num{font-family:var(--mono);font-size:11px;color:var(--text3);margin-bottom:16px;letter-spacing:.05em}
+.tool-title{font-family:var(--cond);font-size:20px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text);margin-bottom:8px}
+.tool-desc{font-size:13px;color:var(--text2);line-height:1.5}
+.tool-status{display:inline-block;margin-top:20px;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:2px;background:var(--bg4);color:var(--accent);letter-spacing:.05em}
+.tool-status.soon{color:var(--text3)}
+
+/* ── TOOL SHELL ── */
+.tool-page{height:calc(100vh - var(--above-nav) - var(--nav-h));display:flex;flex-direction:column}
+.tool-header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:20px;flex-shrink:0}
+.tool-header h2{font-family:var(--cond);font-size:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2)}
+.thr{display:flex;align-items:center;gap:14px;margin-left:auto}
+.li{font-family:var(--mono);font-size:12px;color:var(--text2);white-space:nowrap}
+.warn-input{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--accent);font-family:var(--mono);font-size:14px;font-weight:500;padding:4px 10px;width:60px;text-align:center;outline:none;user-select:text}
+.warn-input:focus{border-color:var(--accent)}
+.btn{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:13px;font-weight:500;padding:5px 14px;cursor:pointer;transition:background .15s,border-color .15s;white-space:nowrap}
+.btn:hover{background:var(--bg4);border-color:var(--text3)}
+.btn-a{background:var(--accent);border-color:var(--accent);color:#0e0e0f;font-weight:600}
+.btn-a:hover{background:var(--accent2);border-color:var(--accent2);color:#0e0e0f}
+.split{display:grid;grid-template-columns:1fr 1fr;flex:1;overflow:hidden;min-height:0}
+.panel{display:flex;flex-direction:column;overflow:hidden}
+.panel:first-child{border-right:1px solid var(--border)}
+.ph2{background:var(--bg2);border-bottom:1px solid var(--border);padding:7px 14px;display:flex;align-items:center;gap:6px;flex-shrink:0}
+.pt{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+.pb{flex:1;overflow:auto;position:relative}
+.save-ind{font-family:var(--mono);font-size:10px;color:var(--success);opacity:0;transition:opacity .4s}
+.hint-txt{font-family:var(--mono);font-size:10px;color:var(--text3);margin-left:auto}
+
+/* ── SPREADSHEET ── */
+.grid-wrap{padding:12px;min-width:max-content}
+table.sg{border-collapse:collapse;table-layout:fixed;font-size:13px}
+table.sg th{background:var(--bg3);border:1px solid var(--border);padding:5px 8px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);font-weight:500;white-space:nowrap;text-align:left;cursor:default}
+table.sg td{border:1px solid var(--border);padding:0;height:28px;vertical-align:middle;position:relative;cursor:default}
+table.sg td.rn{font-family:var(--mono);font-size:11px;color:var(--text3);padding:0 8px;text-align:center;width:28px;background:var(--bg2)}
+table.sg td.data{min-width:80px}
+table.sg td.data.w-id{width:56px;min-width:56px}
+table.sg td.data.w-name{width:160px;min-width:120px}
+table.sg td.data.w-role{width:120px;min-width:80px}
+table.sg td.data.w-call{width:70px;min-width:60px}
+table.sg td.data.w-onset{width:70px;min-width:60px}
+table.sg td.ic{width:44px;text-align:center;padding:4px}
+table.sg td.dc{width:30px;text-align:center}
+table.sg td.data .cv{display:block;padding:0 8px;line-height:28px;white-space:nowrap;overflow:hidden;color:var(--text);font-size:13px;min-height:28px}
+table.sg td.data.mono .cv{font-family:var(--mono)}
+table.sg td.data .cv.empty{color:var(--text3)}
+table.sg td.data.in-sel{background:rgba(240,192,64,.12)}
+table.sg td.data.anchor-cell{background:rgba(240,192,64,.18);box-shadow:inset 0 0 0 2px var(--accent)}
+.cell-editor{position:absolute;inset:0;width:100%;height:100%;background:var(--bg3);border:2px solid var(--accent);color:var(--text);font-family:var(--font);font-size:13px;padding:0 7px;outline:none;z-index:10;display:none;user-select:text}
+.cell-editor.mono{font-family:var(--mono)}
+.del-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px;line-height:1;padding:2px 6px;transition:color .15s;font-family:var(--mono)}
+.del-btn:hover{color:var(--danger)}
+.iso-check{width:14px;height:14px;cursor:pointer;accent-color:var(--accent)}
+.arw{padding:8px 12px}
+.pdf-zone{margin:10px 12px 0;border:1px dashed var(--border2);border-radius:6px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
+.pdf-zone:hover,.pdf-zone.drag-over{border-color:var(--accent);background:rgba(240,192,64,.05)}
+.pdf-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.pdf-zone-text{font-family:var(--mono);font-size:11px;color:var(--text3);line-height:1.5}
+.pdf-zone-text strong{color:var(--text2);display:block;margin-bottom:1px}
+.pdf-status{margin:6px 12px 0;font-family:var(--mono);font-size:11px;padding:7px 11px;border-radius:4px;display:none;align-items:center;gap:8px}
+.pdf-status.loading{background:var(--bg3);color:var(--text2);display:flex}
+.pdf-status.success{background:rgba(76,175,125,.1);color:#4caf7d;border:1px solid rgba(76,175,125,.2);display:flex}
+.pdf-status.error{background:rgba(224,90,90,.1);color:#e05a5a;border:1px solid rgba(224,90,90,.2);display:flex}
+.spinner{width:12px;height:12px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── TIMER CARDS ── */
+.tw{padding:12px;display:flex;flex-direction:column;gap:10px}
+.nt{font-family:var(--mono);font-size:12px;color:var(--text3);text-align:center;padding:40px 20px;letter-spacing:.04em}
+
+.tc-card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:13px 15px;position:relative;overflow:hidden}
+.tc-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--border2)}
+.tc-card.warning{border-color:rgba(240,192,64,.35)}.tc-card.warning::before{background:var(--accent)}
+.tc-card.past{border-color:rgba(224,90,90,.3);opacity:.85}.tc-card.past::before{background:var(--danger)}
+
+.tc-head{display:flex;align-items:baseline;gap:8px;margin-bottom:9px}
+.tc-ct12{font-family:var(--mono);font-size:18px;font-weight:500;color:var(--text);line-height:1}
+.tc-ct24{font-family:var(--mono);font-size:11px;color:var(--text3);line-height:1}
+.tc-badge{font-family:var(--mono);font-size:10px;letter-spacing:.06em;padding:2px 7px;border-radius:2px;margin-left:auto}
+.tc-badge.upcoming{background:var(--bg3);color:var(--text3)}
+.tc-badge.warning{background:rgba(240,192,64,.15);color:var(--accent)}
+.tc-badge.past{background:rgba(224,90,90,.15);color:var(--danger)}
+.tc-iso{font-family:var(--mono);font-size:9px;padding:2px 5px;background:var(--bg4);color:var(--text3);border-radius:2px;margin-left:4px;align-self:center}
+
+.tc-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.tc-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:3px;font-size:12px;font-family:var(--font);cursor:pointer;transition:background .12s,color .12s,border-color .12s;background:var(--bg4);color:var(--text2);border:1px solid var(--border2);user-select:none;white-space:nowrap}
+.tc-chip:hover{border-color:var(--text3);color:var(--text)}
+.tc-chip.warn{background:rgba(240,192,64,.1);color:var(--accent);border-color:rgba(240,192,64,.28)}
+.tc-chip.warn:hover{background:rgba(240,192,64,.18)}
+.tc-chip.missing{background:rgba(224,90,90,.13);color:var(--danger);border-color:rgba(224,90,90,.3)}
+.tc-chip.missing:hover{background:rgba(224,90,90,.2)}
+.tc-chip.arrived{background:rgba(76,175,125,.13);color:var(--success);border-color:rgba(76,175,125,.3)}
+.tc-chip.arrived:hover{background:rgba(76,175,125,.2)}
+.tc-chip-role{font-size:10px;opacity:.7;font-family:var(--mono)}
+
+.tc-foot{display:flex;align-items:baseline;justify-content:flex-end;gap:8px}
+.tc-cd-lbl{font-family:var(--mono);font-size:11px;color:var(--text3);letter-spacing:.04em}
+.tc-cd{font-family:var(--mono);font-size:32px;font-weight:500;letter-spacing:.02em;color:var(--text);line-height:1}
+.tc-cd.warning{color:var(--accent)}
+.tc-cd.past{color:var(--danger)}
+
+/* ── ARRIVAL LOG ── */
+.arr-section{flex-shrink:0;border-top:1px solid var(--border);height:168px;display:flex;flex-direction:column}
+.arr-hdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:6px 16px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.arr-count{font-family:var(--mono);font-size:11px;color:var(--text3);margin-left:auto}
+.arr-scroll{flex:1;overflow-y:auto}
+.arr-empty{font-family:var(--mono);font-size:11px;color:var(--text3);padding:18px 16px;text-align:center}
+table.arr-table{width:100%;border-collapse:collapse;font-size:12px}
+table.arr-table th{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);padding:5px 14px;text-align:left;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg2)}
+table.arr-table td{padding:5px 14px;border-bottom:1px solid var(--border);color:var(--text2)}
+table.arr-table td.mono{font-family:var(--mono)}
+.arr-badge{font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:2px;letter-spacing:.04em}
+.arr-badge.on-time{background:rgba(76,175,125,.12);color:var(--success)}
+.arr-badge.late{background:rgba(224,90,90,.12);color:var(--danger)}
+
+/* ── SCENE BAR ── */
+#scene-bar{background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:var(--uh-h);z-index:190}
+.sb-top{display:flex;align-items:center;padding:0 14px;height:38px;gap:8px}
+.sb-chips{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:4px 0;align-items:center}
+.sb-chips::-webkit-scrollbar{display:none}
+.sb-no-scenes{font-family:var(--mono);font-size:11px;color:var(--text3);white-space:nowrap}
+.sb-chip{font-family:var(--mono);font-size:11px;font-weight:500;padding:3px 9px;border-radius:3px;background:var(--bg4);color:var(--text3);border:1px solid var(--border);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .12s,color .12s,border-color .12s;user-select:none}
+.sb-chip:hover{background:var(--bg3);color:var(--text2);border-color:var(--border2)}
+.sb-chip.active{background:rgba(240,192,64,.18);color:var(--accent);border-color:rgba(240,192,64,.4);font-weight:700}
+.sb-chip.done{opacity:.4}
+.sb-toggle{background:none;border:none;color:var(--text3);font-size:11px;cursor:pointer;padding:4px 8px;flex-shrink:0;font-family:var(--mono);transition:color .12s;user-select:none}
+.sb-toggle:hover{color:var(--text2)}
+.sb-detail{padding:6px 14px 8px;border-top:1px solid var(--border)}
+.sb-detail-inner{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sb-d-num{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent);flex-shrink:0}
+.sb-d-loc{font-family:var(--font);font-size:13px;color:var(--text);flex-shrink:0}
+.sb-d-tag{font-family:var(--mono);font-size:10px;padding:2px 6px;background:var(--bg4);color:var(--text3);border-radius:2px;flex-shrink:0}
+.sb-d-est{font-family:var(--mono);font-size:11px;color:var(--success);flex-shrink:0}
+.sb-d-est.missing{color:var(--danger)}
+.sb-d-cast{font-family:var(--mono);font-size:10px;color:var(--text3);flex-shrink:0}
+.sb-d-desc{font-family:var(--font);font-size:12px;color:var(--text2);font-style:italic}
+.sb-nav-btns{display:flex;gap:4px;flex-shrink:0;margin-left:auto}
+.sb-nav-btn{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text2);font-family:var(--mono);font-size:12px;padding:2px 9px;cursor:pointer;transition:background .12s,color .12s}
+.sb-nav-btn:hover{background:var(--bg4);color:var(--text)}
+.sb-nav-btn:disabled{opacity:.3;cursor:default}
+
+/* ── UH Upload ── */
+.uh-upload-area{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;padding:0 2px}
+.uh-upload-btn{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text2);font-family:var(--mono);font-size:10px;font-weight:500;padding:5px 10px;cursor:pointer;transition:background .12s,color .12s,border-color .12s;white-space:nowrap;letter-spacing:.04em;text-transform:uppercase}
+.uh-upload-btn:hover{background:var(--bg4);border-color:rgba(240,192,64,.5);color:var(--accent)}
+.uh-upload-status{font-family:var(--mono);font-size:10px;color:var(--text3);white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.uh-upload-status.success{color:var(--success)}
+.uh-upload-status.error{color:var(--danger)}
+
+/* ── Upload Mode Toggle ── */
+.um-toggle{display:flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;flex-shrink:0}
+.um-btn{background:none;border:none;color:var(--text3);font-family:var(--mono);font-size:10px;font-weight:500;padding:4px 9px;cursor:pointer;letter-spacing:.04em;transition:background .12s,color .12s;white-space:nowrap;text-transform:uppercase}
+.um-btn+.um-btn{border-left:1px solid var(--border)}
+.um-btn.active{background:var(--bg4);color:var(--accent)}
+.um-btn:hover:not(.active){color:var(--text2);background:var(--bg3)}
+
+/* ── DOOD CONSOLIDATOR (Tool 4) ── */
+.dood-body{flex:1;overflow-y:auto}
+.dood-empty{font-family:var(--mono);font-size:12px;color:var(--text3);padding:60px 24px;text-align:center;letter-spacing:.04em}
+.dood-today-bar{background:var(--bg3);border-bottom:1px solid var(--border);padding:7px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
+.dood-today-lbl{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.dood-dept{border-bottom:1px solid var(--border)}
+.dood-dept-hdr{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;transition:background .12s;user-select:none}
+.dood-dept-hdr:hover{background:var(--bg3)}
+.dood-dept-chevron{font-family:var(--mono);font-size:10px;color:var(--text3);flex-shrink:0;width:10px}
+.dood-dept-name{font-family:var(--cond);font-size:15px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text);flex:1}
+.dood-dept-ver{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.dood-dept-count{font-family:var(--mono);font-size:10px;padding:2px 7px;background:rgba(240,192,64,.12);color:var(--accent);border-radius:2px;border:1px solid rgba(240,192,64,.25);letter-spacing:.04em}
+.dood-section-lbl{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:8px 16px 4px 28px}
+.dood-none-today{font-family:var(--mono);font-size:11px;color:var(--text3);padding:8px 28px;font-style:italic}
+.dood-item{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 28px;transition:background .1s}
+.dood-item:hover{background:var(--bg3)}
+.dood-item-name{flex:1;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dood-code-badge{font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:2px;letter-spacing:.04em;flex-shrink:0}
+.dood-code-swf{background:rgba(76,175,125,.12);color:var(--success);border:1px solid rgba(76,175,125,.2)}
+.dood-code-sw,.dood-code-wf{background:rgba(240,192,64,.1);color:var(--accent);border:1px solid rgba(240,192,64,.2)}
+.dood-code-w{background:var(--bg4);color:var(--text2);border:1px solid var(--border2)}
+.dood-code-h{background:rgba(224,90,90,.1);color:var(--danger);border:1px solid rgba(224,90,90,.2)}
+.dood-status-row{display:flex;gap:3px;flex-shrink:0;flex-wrap:wrap}
+.dood-chip{font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:3px;border:1px solid var(--border2);background:var(--bg4);color:var(--text3);cursor:pointer;letter-spacing:.03em;transition:background .1s,color .1s,border-color .1s;white-space:nowrap;text-transform:capitalize;user-select:none}
+.dood-chip:hover{border-color:var(--text3);color:var(--text2)}
+.dood-chip.active{background:rgba(240,192,64,.18);color:var(--accent);border-color:rgba(240,192,64,.4);font-weight:600}
+.dood-chip.done{opacity:.32}
+.dood-all-toggle{font-family:var(--mono);font-size:10px;color:var(--text3);padding:7px 16px 7px 28px;cursor:pointer;transition:color .12s;letter-spacing:.03em;user-select:none}
+.dood-all-toggle:hover{color:var(--text2)}
+
+/* ── SCENE TRACKER (Tool 3) ── */
+.st-upload-zones{display:flex;gap:6px;flex-shrink:0}
+.st-uz{border:1px dashed var(--border2);border-radius:4px;padding:5px 10px;cursor:pointer;transition:border-color .12s,background .12s;position:relative;display:flex;align-items:center;gap:6px;user-select:none}
+.st-uz:hover,.st-uz.drag-over{border-color:var(--accent);background:rgba(240,192,64,.05)}
+.st-uz input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.st-uz-icon{font-size:14px;flex-shrink:0;line-height:1}
+.st-uz-label{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.st-uz-stat{font-family:var(--mono);font-size:10px;color:var(--text3);white-space:nowrap}
+.st-uz-stat.ok{color:var(--success)}.st-uz-stat.err{color:var(--danger)}.st-uz-stat.loading{color:var(--text2)}
+.st-uz-req{font-family:var(--mono);font-size:9px;color:var(--text3);font-style:italic;white-space:nowrap;display:none}
+.st-uz.locked{opacity:.4;pointer-events:none;cursor:not-allowed}
+.st-uz.locked .st-uz-req{display:block}
+.st-uz.locked .st-uz-stat{display:none}
+.st-scene-nav{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.st-nav-btn{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text2);font-family:var(--mono);font-size:13px;padding:4px 10px;cursor:pointer;transition:background .12s}
+.st-nav-btn:hover{background:var(--bg4);color:var(--text)}.st-nav-btn:disabled{opacity:.3;cursor:default}
+.st-scene-info{display:flex;flex-direction:column;gap:1px;min-width:110px}
+.st-si-num{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap}
+.st-si-loc{font-family:var(--font);font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.st-cd-group{display:flex;flex-direction:column;gap:1px;flex-shrink:0}
+.st-cd-lbl{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase}
+.st-countdown{font-family:var(--mono);font-size:20px;font-weight:500;color:var(--text);white-space:nowrap;line-height:1}
+.st-countdown.behind{color:var(--danger)}.st-countdown.ahead{color:var(--success)}.st-countdown.empty{color:var(--text3);font-size:13px;font-weight:400}
+/* Scene table */
+.st-table-wrap{flex:1;overflow:auto;min-height:0}
+.st-gw{min-width:max-content;padding:0}
+table.st{border-collapse:collapse;font-size:12px;width:100%}
+table.st th{background:var(--bg3);border:1px solid var(--border);padding:5px 7px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);font-weight:500;white-space:nowrap;text-align:left;position:sticky;top:0;z-index:2;cursor:default}
+table.st td{border:1px solid var(--border);padding:4px 7px;vertical-align:middle;white-space:nowrap;color:var(--text2);height:30px;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+table.st td.rn{font-family:var(--mono);font-size:10px;color:var(--text3);text-align:center;background:var(--bg2);width:28px;cursor:grab;flex-shrink:0}
+table.st td.mono{font-family:var(--mono);font-size:11px}
+table.st td.missing{color:var(--danger);font-family:var(--mono);font-size:11px}
+table.st td.actual{color:var(--success);font-family:var(--mono);font-size:11px}
+table.st td.ai-est{color:#7a9eff;font-family:var(--mono);font-size:11px}
+table.st tr.st-current>td{background:rgba(240,192,64,.07)}
+table.st tr.st-current>td:first-child{border-left:3px solid var(--accent)}
+table.st tr.st-done>td{opacity:.5}
+table.st tr.st-drag-over>td{border-top:2px solid var(--accent)!important}
+/* Scene log */
+.st-log{flex-shrink:0;border-top:1px solid var(--border);height:168px;display:flex;flex-direction:column}
+.st-log-hdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:6px 16px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.st-log-scroll{flex:1;overflow-y:auto}
+.st-log-empty{font-family:var(--mono);font-size:11px;color:var(--text3);padding:18px 16px;text-align:center}
+table.st-log-t{width:100%;border-collapse:collapse;font-size:12px}
+table.st-log-t th{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);padding:5px 12px;text-align:left;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg2)}
+table.st-log-t td{padding:5px 12px;border-bottom:1px solid var(--border);color:var(--text2)}
+table.st-log-t td.mono{font-family:var(--mono)}
+.st-badge{font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:2px;letter-spacing:.04em}
+.st-badge.ahead{background:rgba(76,175,125,.12);color:var(--success)}
+.st-badge.behind{background:rgba(224,90,90,.12);color:var(--danger)}
+.st-badge.rolling{background:rgba(240,192,64,.12);color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- ══ UNIVERSAL HEADER ══ -->
+<div id="uh">
+  <div class="uh-left">
+    <div class="uh-clock-wrap">
+      <div id="uh-clock12">12:00:00 AM</div>
+      <div id="uh-clock24">00:00:00</div>
+    </div>
+    <div class="uh-dt">
+      <div id="uh-dayname" class="uh-dayname">MONDAY</div>
+      <div id="uh-date" class="uh-date">JAN 1</div>
+      <div id="uh-datenum" class="uh-datenum">01-01-2026</div>
+    </div>
+  </div>
+  <div class="uh-vsep"></div>
+  <div class="uh-fields">
+    <div class="uh-group">
+      <!-- CALL (editable) -->
+      <div class="uh-tfield" data-uhkey="callTime">
+        <div class="uh-flabel">CALL</div>
+        <div id="uhf-callTime" class="uh-tf-wrap">
+          <div class="uh-tf-main accent empty" id="uhv-callTime">--</div>
+          <div class="uh-tf-sub" id="uhs-callTime">--</div>
+        </div>
+        <input class="uh-finput" id="uhi-callTime" type="text" placeholder="09:00">
+      </div>
+      <!-- LUNCH (auto) -->
+      <div class="uh-tfield no-edit">
+        <div class="uh-flabel">LUNCH</div>
+        <div class="uh-tf-wrap">
+          <div class="uh-tf-main" id="uhv-lunch">--</div>
+          <div class="uh-tf-sub" id="uhs-lunch">--</div>
+        </div>
+      </div>
+      <!-- FIRST SHOT (editable) -->
+      <div class="uh-tfield" data-uhkey="firstShot">
+        <div class="uh-flabel">1ST SHOT</div>
+        <div id="uhf-firstShot" class="uh-tf-wrap">
+          <div class="uh-tf-main empty" id="uhv-firstShot">--</div>
+          <div class="uh-tf-sub" id="uhs-firstShot">--</div>
+        </div>
+        <input class="uh-finput" id="uhi-firstShot" type="text" placeholder="10:00">
+      </div>
+      <!-- OT (auto) -->
+      <div class="uh-tfield no-edit">
+        <div class="uh-flabel">OT</div>
+        <div class="uh-tf-wrap">
+          <div class="uh-tf-main" id="uhv-ot">--</div>
+          <div class="uh-tf-sub" id="uhs-ot">--</div>
+        </div>
+      </div>
+    </div>
+    <div class="uh-vsep"></div>
+    <div class="uh-group">
+      <div class="uh-field" data-uhkey="shootDay" style="min-width:82px">
+        <div class="uh-flabel">SHOOT DAY</div>
+        <div class="uh-fval empty" id="uhv-shootDay">--</div>
+        <input class="uh-finput" id="uhi-shootDay" type="text" placeholder="3 OF 42">
+      </div>
+      <div class="uh-field" data-uhkey="production" style="min-width:90px">
+        <div class="uh-flabel">PRODUCTION</div>
+        <div class="uh-fval empty" id="uhv-production">--</div>
+        <input class="uh-finput" id="uhi-production" type="text" placeholder="Show name">
+      </div>
+      <div class="uh-field" data-uhkey="episode">
+        <div class="uh-flabel">EP / SCENE</div>
+        <div class="uh-fval empty" id="uhv-episode">--</div>
+        <input class="uh-finput" id="uhi-episode" type="text" placeholder="Ep 5">
+      </div>
+      <div class="uh-field" data-uhkey="director">
+        <div class="uh-flabel">DIRECTOR</div>
+        <div class="uh-fval empty" id="uhv-director">--</div>
+        <input class="uh-finput" id="uhi-director" type="text" placeholder="Name">
+      </div>
+      <div class="uh-field" data-uhkey="location" style="min-width:90px">
+        <div class="uh-flabel">LOCATION</div>
+        <div class="uh-fval empty" id="uhv-location">--</div>
+        <input class="uh-finput" id="uhi-location" type="text" placeholder="Location">
+      </div>
+    </div>
+  </div>
+  <div class="uh-vsep"></div>
+  <div class="uh-upload-area">
+    <button class="uh-upload-btn" onclick="uhUploadClick()">↑ Call Sheet</button>
+    <div class="uh-upload-status" id="uh-upload-status"></div>
+  </div>
+  <input type="file" accept=".pdf" id="uh-pdf-input" style="position:fixed;left:-9999px;width:0;height:0;opacity:0">
+  <div class="uh-vsep"></div>
+  <div class="uh-weather">
+    <div id="uh-wtemp" class="uh-wtemp">--°F</div>
+    <div id="uh-wcond" class="uh-wcond">locating…</div>
+  </div>
+</div>
+
+<!-- ══ SCENE BAR ══ -->
+<div id="scene-bar">
+  <div class="sb-top">
+    <div class="sb-chips" id="sb-chips">
+      <div class="sb-no-scenes">No scenes loaded — upload a call sheet</div>
+    </div>
+    <button class="sb-toggle" id="sb-toggle" onclick="toggleSceneBar()" title="Collapse/expand">▲</button>
+  </div>
+  <div class="sb-detail" id="sb-detail"></div>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav>
+  <div class="nav-logo" onclick="showPage('home')">SET TOOLS</div>
+  <div class="nav-links">
+    <button class="nav-link" onclick="showPage('home')">Home</button>
+    <button class="nav-link" onclick="showPage('cast-timer')">01 · Cast Call Timer</button>
+    <button class="nav-link" onclick="showPage('crew-timer')">02 · Crew Call Timer</button>
+    <button class="nav-link" onclick="showPage('scene-tracker')">03 · Scene Tracker</button>
+    <button class="nav-link" onclick="showPage('dood')">04 · DooD Consolidator</button>
+  </div>
+</nav>
+
+<!-- ══ HOME ══ -->
+<div id="page-home" class="page active">
+  <div class="home">
+    <div class="home-header">
+      <h1>Set <span>Tools</span></h1>
+      <p>Purpose-built utilities for production. Fast, keyboard-friendly, paste-ready.</p>
+    </div>
+    <div class="tool-grid">
+      <div class="tool-card" onclick="showPage('cast-timer')">
+        <div class="tool-num">TOOL · 01</div><div class="tool-title">Cast Call Timer</div>
+        <div class="tool-desc">Import your call sheet and get live countdowns for cast and background.</div>
+        <div class="tool-status">ACTIVE</div>
+      </div>
+      <div class="tool-card" onclick="showPage('crew-timer')">
+        <div class="tool-num">TOOL · 02</div><div class="tool-title">Crew Call Timer</div>
+        <div class="tool-desc">Live countdowns for department crew, populated from the same call sheet.</div>
+        <div class="tool-status">ACTIVE</div>
+      </div>
+      <div class="tool-card" onclick="showPage('scene-tracker')"><div class="tool-num">TOOL · 03</div><div class="tool-title">Scene Tracker</div><div class="tool-desc">Upload shooting &amp; strip schedules. Live ahead/behind tracking, drag to reorder, auto-log start &amp; end times.</div><div class="tool-status">ACTIVE</div></div>
+      <div class="tool-card" onclick="showPage('dood')"><div class="tool-num">TOOL · 04</div><div class="tool-title">DooD Consolidator</div><div class="tool-desc">Upload department DooDs (Wardrobe, HMU, Stunts, Props, etc.) and track each item's status through the day with live scene context.</div><div class="tool-status">ACTIVE</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CAST CALL TIMER ══ -->
+<div id="page-cast-timer" class="page">
+  <div class="tool-page">
+    <div class="tool-header">
+      <h2>Cast Call Timer</h2>
+      <div class="thr">
+        <span class="li">Warn</span>
+        <input type="number" class="warn-input" id="cast-warn" value="15" min="0" max="120">
+        <span class="li">min before call</span>
+        <button class="btn btn-a" onclick="castTracker.refreshTimers()">Refresh</button>
+        <button class="btn" onclick="castTracker.clearAll()">Clear All</button>
+      </div>
+    </div>
+    <div class="split">
+      <div class="panel">
+        <div class="ph2">
+          <span class="pt">Cast &amp; Background</span>
+          <span class="save-ind" id="cast-save-ind">✓ saved</span>
+          <span class="hint-txt">click=select · dbl-click=edit · paste=fill</span>
+        </div>
+        <div class="pb">
+          <div class="grid-wrap">
+            <table class="sg" id="cast-sg" tabindex="0">
+              <thead><tr>
+                <th style="width:28px"></th>
+                <th class="w-id">ID</th><th class="w-name">Name</th><th class="w-role">Character</th>
+                <th class="w-call">Call</th><th class="w-onset">On Set</th>
+                <th style="width:44px">ISO</th><th style="width:30px"></th>
+              </tr></thead>
+              <tbody id="cast-sg-body"></tbody>
+            </table>
+            <div class="arw" style="display:flex;align-items:center;gap:10px">
+              <button class="btn" onclick="castTracker.addRow()">+ Add Row</button>
+              <div class="um-toggle">
+                <button class="um-btn active" id="cast-um-replace" onclick="castTracker.setUploadMode(true)">Replace</button>
+                <button class="um-btn" id="cast-um-append" onclick="castTracker.setUploadMode(false)">Append</button>
+              </div>
+              <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">on upload</span>
+            </div>
+            <div class="pdf-zone" id="cast-pdf-zone">
+              <input type="file" accept=".pdf" id="cast-pdf-input">
+              <div style="font-size:20px;flex-shrink:0">📄</div>
+              <div class="pdf-zone-text">
+                <strong>Upload Call Sheet PDF</strong>
+                Extracts cast &amp; BG only — single pass, low cost
+              </div>
+            </div>
+            <div class="pdf-status" id="cast-pdf-status"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph2">
+          <span class="pt">Timers</span>
+          <span class="hint-txt">click a name to mark arrival</span>
+        </div>
+        <div class="pb">
+          <div class="tw" id="cast-timers"><div class="nt">Enter call times to see countdowns</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="arr-section" id="cast-arrival">
+      <div class="arr-hdr">
+        <span class="pt">Arrival Log</span>
+        <span class="arr-count" id="cast-arr-count">0 arrived</span>
+      </div>
+      <div class="arr-scroll" id="cast-arr-scroll">
+        <div class="arr-empty">No arrivals logged yet — click a name chip to mark arrival</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CREW CALL TIMER ══ -->
+<div id="page-crew-timer" class="page">
+  <div class="tool-page">
+    <div class="tool-header">
+      <h2>Crew Call Timer</h2>
+      <div class="thr">
+        <span class="li">Warn</span>
+        <input type="number" class="warn-input" id="crew-warn" value="15" min="0" max="120">
+        <span class="li">min before call</span>
+        <button class="btn btn-a" onclick="crewTracker.refreshTimers()">Refresh</button>
+        <button class="btn" onclick="crewTracker.clearAll()">Clear All</button>
+      </div>
+    </div>
+    <div class="split">
+      <div class="panel">
+        <div class="ph2">
+          <span class="pt">Department Crew</span>
+          <span class="save-ind" id="crew-save-ind">✓ saved</span>
+          <span class="hint-txt">click=select · dbl-click=edit · paste=fill</span>
+        </div>
+        <div class="pb">
+          <div class="grid-wrap">
+            <table class="sg" id="crew-sg" tabindex="0">
+              <thead><tr>
+                <th style="width:28px"></th>
+                <th class="w-id">ID</th><th class="w-name">Name</th><th class="w-role">Role / Dept</th>
+                <th class="w-call">Call</th><th class="w-onset">On Set</th>
+                <th style="width:44px">ISO</th><th style="width:30px"></th>
+              </tr></thead>
+              <tbody id="crew-sg-body"></tbody>
+            </table>
+            <div class="arw" style="display:flex;align-items:center;gap:10px">
+              <button class="btn" onclick="crewTracker.addRow()">+ Add Row</button>
+              <div class="um-toggle">
+                <button class="um-btn active" id="crew-um-replace" onclick="crewTracker.setUploadMode(true)">Replace</button>
+                <button class="um-btn" id="crew-um-append" onclick="crewTracker.setUploadMode(false)">Append</button>
+              </div>
+              <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">on upload</span>
+            </div>
+            <div class="pdf-zone" id="crew-pdf-zone">
+              <input type="file" accept=".pdf" id="crew-pdf-input">
+              <div style="font-size:20px;flex-shrink:0">📄</div>
+              <div class="pdf-zone-text">
+                <strong>Upload Call Sheet PDF</strong>
+                Extracts department crew only — single pass, low cost
+              </div>
+            </div>
+            <div class="pdf-status" id="crew-pdf-status"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph2">
+          <span class="pt">Timers</span>
+          <span class="hint-txt">click a name to mark arrival</span>
+        </div>
+        <div class="pb">
+          <div class="tw" id="crew-timers"><div class="nt">Enter call times to see countdowns</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="arr-section" id="crew-arrival">
+      <div class="arr-hdr">
+        <span class="pt">Arrival Log</span>
+        <span class="arr-count" id="crew-arr-count">0 arrived</span>
+      </div>
+      <div class="arr-scroll" id="crew-arr-scroll">
+        <div class="arr-empty">No arrivals logged yet — click a name chip to mark arrival</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOOL 3: SCENE TRACKER ══ -->
+<div id="page-scene-tracker" class="page">
+  <div class="tool-page">
+    <div class="tool-header" style="flex-wrap:wrap;row-gap:6px;padding:8px 14px">
+      <h2>Scene Tracker</h2>
+      <div class="st-upload-zones">
+        <div class="st-uz" id="st-sched-zone">
+          <input type="file" accept=".pdf" id="st-sched-input">
+          <span class="st-uz-icon">📋</span>
+          <div>
+            <div class="st-uz-label">Shooting Schedule</div>
+            <div class="st-uz-stat" id="st-sched-stat"></div>
+            <div class="st-uz-req" id="st-sched-req">upload call sheet first</div>
+          </div>
+        </div>
+        <div class="st-uz" id="st-strip-zone">
+          <input type="file" accept=".pdf" id="st-strip-input">
+          <span class="st-uz-icon">📊</span>
+          <div>
+            <div class="st-uz-label">Strip Schedule</div>
+            <div class="st-uz-stat" id="st-strip-stat"></div>
+            <div class="st-uz-req" id="st-strip-req">upload shooting schedule first</div>
+          </div>
+        </div>
+      </div>
+      <div class="st-scene-nav">
+        <button class="st-nav-btn" id="st-prev-btn" onclick="stAdvance(-1)" disabled>◀</button>
+        <div class="st-scene-info">
+          <span class="st-si-num" id="st-si-num">No scene selected</span>
+          <span class="st-si-loc" id="st-si-loc">—</span>
+        </div>
+        <button class="st-nav-btn" id="st-next-btn" onclick="stAdvance(1)" disabled>▶</button>
+      </div>
+      <div class="st-cd-group">
+        <div class="st-cd-lbl" id="st-cd-lbl">—</div>
+        <div class="st-countdown empty" id="st-countdown">—</div>
+      </div>
+      <div class="thr">
+        <button class="btn btn-a" onclick="stAddScene()">+ Add Scene</button>
+        <button class="btn" onclick="stClearAll()">Clear All</button>
+      </div>
+    </div>
+    <div class="st-table-wrap">
+      <div class="st-gw">
+        <table class="st" id="st-table">
+          <thead><tr>
+            <th style="width:28px" title="Drag to reorder">⠿</th>
+            <th style="width:55px">Scene</th>
+            <th style="width:180px">Location</th>
+            <th style="width:38px">IE</th>
+            <th style="width:38px">DN</th>
+            <th style="width:50px">Pages</th>
+            <th style="width:76px">Cast</th>
+            <th style="width:76px">Est.Start</th>
+            <th style="width:58px">Est.Dur</th>
+            <th style="width:70px">AI Est</th>
+            <th style="width:82px">Act.Start</th>
+            <th style="width:82px">Act.End</th>
+            <th style="width:28px"></th>
+          </tr></thead>
+          <tbody id="st-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="st-log">
+      <div class="st-log-hdr">
+        <span class="pt">Scene Log</span>
+        <span class="arr-count" id="st-log-count">0 scenes logged</span>
+      </div>
+      <div class="st-log-scroll" id="st-log-scroll">
+        <div class="st-log-empty">No scenes started yet — use ◀ ▶ to advance through scenes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOOL 4: DOOD CONSOLIDATOR ══ -->
+<div id="page-dood" class="page">
+  <div class="tool-page">
+    <div class="tool-header">
+      <h2>DooD Consolidator</h2>
+      <div class="thr">
+        <span class="li" id="dood-info">No DooDs loaded</span>
+        <button class="btn btn-a" onclick="doodUploadClick()">↑ Upload DooD</button>
+        <button class="btn" onclick="doodClearAll()">Clear All</button>
+      </div>
+    </div>
+    <div class="dood-body" id="dood-body">
+      <div class="dood-empty">Upload a DooD PDF to get started — one department at a time</div>
+    </div>
+  </div>
+</div>
+<input type="file" accept=".pdf" id="dood-pdf-input" style="position:fixed;left:-9999px;width:0;height:0;opacity:0">
+
+<script>
+// ── UTILITIES ──
+function pad(n){return String(n).padStart(2,'0');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function normTime(t){
+  if(!t) return '';
+  t=t.trim();
+  var dtm=/(\d{1,2}:\d{2}(?::\d{2})?)\s*(am|pm)?$/i.exec(t);
+  if(dtm) t=dtm[1]+(dtm[2]?' '+dtm[2]:'');
+  var ap=/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)$/i.exec(t);
+  if(ap){var h=parseInt(ap[1]),m=parseInt(ap[2]),p=ap[3].toLowerCase();if(p==='pm'&&h!==12)h+=12;if(p==='am'&&h===12)h=0;return pad(h)+':'+pad(m);}
+  var pl=/^(\d{1,2}):(\d{2})/.exec(t);
+  if(pl) return pad(parseInt(pl[1]))+':'+pl[2].substring(0,2);
+  return t;
+}
+
+// ── TIME SYNC ──
+var timeOffset=0;
+function accurateNow(){return new Date(Date.now()+timeOffset);}
+(function syncTime(){
+  var t0=Date.now();
+  var done=false;
+  function applyOffset(serverMs){
+    if(done)return; done=true;
+    timeOffset=serverMs+Math.round((Date.now()-t0)/2)-Date.now();
+  }
+  var xhr=new XMLHttpRequest();
+  xhr.timeout=3000;
+  xhr.open('GET','https://worldtimeapi.org/api/ip');
+  xhr.onload=function(){
+    try{var d=JSON.parse(xhr.responseText);applyOffset(new Date(d.datetime).getTime());}catch(e){}
+  };
+  xhr.onerror=xhr.ontimeout=function(){
+    if(done)return;
+    fetch('/api/time').then(function(r){return r.json();}).then(function(d){applyOffset(d.unix*1000);}).catch(function(){});
+  };
+  xhr.send();
+  setTimeout(syncTime,10*60*1000);
+})();
+
+function parseTime(s){
+  var t=normTime(s),p=t.split(':');
+  if(p.length<2) return null;
+  var h=parseInt(p[0]),m=parseInt(p[1]);
+  if(isNaN(h)||isNaN(m)) return null;
+  var n=accurateNow();
+  return new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m,0,0);
+}
+
+function fmt12h(h,m){
+  var ap=h>=12?'PM':'AM';
+  var h12=h%12||12;
+  return h12+':'+pad(m)+' '+ap;
+}
+function fmt12hs(h,m,s){
+  var ap=h>=12?'PM':'AM';
+  var h12=h%12||12;
+  return h12+':'+pad(m)+':'+pad(s)+' '+ap;
+}
+function fmtMs(ms){
+  var abs=Math.abs(ms),s=Math.floor(abs/1000);
+  var h=Math.floor(s/3600),mn=Math.floor((s%3600)/60),sc=s%60,sg=ms<0?'-':'';
+  if(h>0) return sg+h+':'+pad(mn)+':'+pad(sc);
+  return sg+pad(mn)+':'+pad(sc);
+}
+function fmtCountdown(ms){
+  if(isNaN(ms)) return '--';
+  var neg=ms<0, abs=Math.abs(ms);
+  var h=Math.floor(abs/3600000), m=Math.floor((abs%3600000)/60000);
+  if(neg) return h>0?h+'h '+m+'m ago':m+'m ago';
+  return h>0?'in '+h+'h '+m+'m':'in '+m+'m';
+}
+
+var COL_ALIASES={
+  empId:    ['id','#','no.','no','num','number','badge','emp id','badge no','badge #','crew id','employee id','talent id','cast id'],
+  name:     ['name','full name','crew name','actor','talent','performer','cast','crew member','talent name'],
+  role:     ['role','position','dept','department','title','character','job','job title','description','function','role/dept'],
+  callTime: ['call','call time','calltime','call t','c/t','ct','call out','call in','call-time','in time'],
+  onSetTime:['on set','onset','on set time','on-set','set time','set','m/u','mu','makeup','h/mu','hmua','hair','wardrobe','hw','report','report time']
+};
+
+// ── NAV ──
+function showPage(id){
+  if(window.castTracker) castTracker.commitIfOpen();
+  if(window.crewTracker) crewTracker.commitIfOpen();
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.nav-link').forEach(function(l){l.classList.remove('active');});
+  document.getElementById('page-'+id).classList.add('active');
+  var idx={home:0,'cast-timer':1,'crew-timer':2,'scene-tracker':3,'dood':4}[id];
+  if(idx!==undefined) document.querySelectorAll('.nav-link')[idx].classList.add('active');
+  if(id==='cast-timer') document.getElementById('cast-sg').focus();
+  if(id==='crew-timer') document.getElementById('crew-sg').focus();
+}
+
+// ── UNIVERSAL HEADER ──
+var UH_KEYS=['callTime','firstShot','shootDay','production','episode','director','location'];
+var UH_TIME_KEYS=['callTime','firstShot'];
+var uhState={};
+var uhCallSheetLoaded=false;
+
+function uhLoad(){
+  uhCallSheetLoaded=!!(localStorage.getItem('settools_uh_cs'));
+  try{var s=localStorage.getItem('settools_uh');if(s)uhState=JSON.parse(s);}catch(e){}
+  UH_KEYS.forEach(function(k){
+    if(UH_TIME_KEYS.indexOf(k)===-1) uhRenderText(k, uhState[k]||'');
+  });
+  uhUpdateTimes();
+}
+function uhSave(){
+  try{localStorage.setItem('settools_uh',JSON.stringify(uhState));}catch(e){}
+}
+function uhRenderText(key, val){
+  var el=document.getElementById('uhv-'+key);
+  if(!el) return;
+  if(key==='shootDay'){
+    el.textContent=val?'DAY '+val:'--';
+  } else {
+    el.textContent=val||'--';
+  }
+  el.classList.toggle('empty',!val);
+}
+function uhSetVal(key,val){
+  uhState[key]=val;
+  if(UH_TIME_KEYS.indexOf(key)!==-1){
+    uhUpdateTimes();
+  } else {
+    uhRenderText(key,val);
+  }
+  uhSave();
+}
+
+// Updates CALL / LUNCH / FIRST SHOT / OT display + countdowns
+function uhUpdateTimes(){
+  var now=accurateNow(), nowMs=now.getTime();
+
+  // CALL
+  var callT=parseTime(uhState.callTime);
+  var mainEl=document.getElementById('uhv-callTime');
+  var subEl=document.getElementById('uhs-callTime');
+  if(callT){
+    var cH=callT.getHours(),cM=callT.getMinutes();
+    mainEl.textContent=fmt12h(cH,cM);
+    mainEl.classList.remove('empty');
+    subEl.textContent=pad(cH)+':'+pad(cM)+'  ·  '+fmtCountdown(callT.getTime()-nowMs);
+
+    // LUNCH = call + 6h
+    var lMs=callT.getTime()+6*3600000, lD=new Date(lMs);
+    document.getElementById('uhv-lunch').textContent=fmt12h(lD.getHours(),lD.getMinutes());
+    document.getElementById('uhs-lunch').textContent=pad(lD.getHours())+':'+pad(lD.getMinutes())+'  ·  '+fmtCountdown(lMs-nowMs);
+
+    // OT = call + 12.5h (12h30m)
+    var oMs=callT.getTime()+12.5*3600000, oD=new Date(oMs);
+    document.getElementById('uhv-ot').textContent=fmt12h(oD.getHours(),oD.getMinutes());
+    document.getElementById('uhs-ot').textContent=pad(oD.getHours())+':'+pad(oD.getMinutes())+'  ·  '+fmtCountdown(oMs-nowMs);
+  } else {
+    mainEl.textContent='--'; mainEl.classList.add('empty');
+    subEl.textContent='--';
+    document.getElementById('uhv-lunch').textContent='--';
+    document.getElementById('uhs-lunch').textContent='--';
+    document.getElementById('uhv-ot').textContent='--';
+    document.getElementById('uhs-ot').textContent='--';
+  }
+
+  // FIRST SHOT
+  var fsT=parseTime(uhState.firstShot);
+  var fsMain=document.getElementById('uhv-firstShot');
+  var fsSub=document.getElementById('uhs-firstShot');
+  if(fsT){
+    var fH=fsT.getHours(),fM=fsT.getMinutes();
+    fsMain.textContent=fmt12h(fH,fM);
+    fsMain.classList.remove('empty');
+    fsSub.textContent=pad(fH)+':'+pad(fM)+'  ·  '+fmtCountdown(fsT.getTime()-nowMs);
+  } else {
+    fsMain.textContent='--'; fsMain.classList.add('empty');
+    fsSub.textContent='--';
+  }
+}
+
+// UH inline editing — text fields
+document.querySelectorAll('.uh-field[data-uhkey]').forEach(function(field){
+  var key=field.dataset.uhkey;
+  var valEl=document.getElementById('uhv-'+key);
+  var inp=document.getElementById('uhi-'+key);
+  if(!inp) return;
+  field.addEventListener('click',function(){
+    valEl.style.display='none';
+    inp.style.display='block';
+    inp.value=uhState[key]||'';
+    inp.focus(); inp.select();
+  });
+  function commit(){
+    var v=inp.value.trim();
+    uhSetVal(key,v);
+    inp.style.display='none';
+    valEl.style.display='';
+  }
+  inp.addEventListener('blur',commit);
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();commit();}});
+});
+
+// UH inline editing — time fields
+document.querySelectorAll('.uh-tfield[data-uhkey]').forEach(function(field){
+  var key=field.dataset.uhkey;
+  var wrap=document.getElementById('uhf-'+key);
+  var inp=document.getElementById('uhi-'+key);
+  if(!inp||!wrap) return;
+  field.addEventListener('click',function(){
+    wrap.style.display='none';
+    inp.style.display='block';
+    inp.value=uhState[key]||'';
+    inp.focus(); inp.select();
+  });
+  function commit(){
+    var v=normTime(inp.value.trim());
+    uhSetVal(key,v);
+    inp.style.display='none';
+    wrap.style.display='';
+  }
+  inp.addEventListener('blur',commit);
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();commit();}});
+});
+
+// ── WEATHER ──
+var WMO={0:'Clear',1:'Mainly Clear',2:'Partly Cloudy',3:'Overcast',45:'Foggy',48:'Icy Fog',51:'Light Drizzle',53:'Drizzle',55:'Heavy Drizzle',61:'Light Rain',63:'Rain',65:'Heavy Rain',71:'Light Snow',73:'Snow',75:'Heavy Snow',77:'Snow Grains',80:'Showers',81:'Showers',82:'Heavy Showers',85:'Snow Showers',86:'Heavy Snow Showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};
+function fetchWeather(lat,lon){
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code&temperature_unit=fahrenheit')
+    .then(function(r){return r.json();})
+    .then(function(d){
+      var c=d.current;
+      document.getElementById('uh-wtemp').textContent=Math.round(c.temperature_2m)+'°F';
+      document.getElementById('uh-wcond').textContent=WMO[c.weather_code]||'Unknown';
+    })
+    .catch(function(){document.getElementById('uh-wcond').textContent='unavailable';});
+}
+(function(){
+  if(!navigator.geolocation){document.getElementById('uh-wcond').textContent='no GPS';return;}
+  navigator.geolocation.getCurrentPosition(
+    function(pos){
+      var lat=pos.coords.latitude,lon=pos.coords.longitude;
+      fetchWeather(lat,lon);
+      setInterval(function(){fetchWeather(lat,lon);},15*60*1000);
+    },
+    function(){document.getElementById('uh-wcond').textContent='allow location';}
+  );
+})();
+
+// ── CLOCK & DATE ──
+var DAYS=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+var MONTHS=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function tick(){
+  var n=accurateNow();
+  var h=n.getHours(),m=n.getMinutes(),s=n.getSeconds();
+  document.getElementById('uh-clock12').textContent=fmt12hs(h,m,s);
+  document.getElementById('uh-clock24').textContent=pad(h)+':'+pad(m)+':'+pad(s);
+  document.getElementById('uh-dayname').textContent=DAYS[n.getDay()];
+  document.getElementById('uh-date').textContent=MONTHS[n.getMonth()]+' '+n.getDate();
+  var mo=n.getMonth()+1;
+  document.getElementById('uh-datenum').textContent=pad(mo)+'-'+pad(n.getDate())+'-'+n.getFullYear();
+  uhUpdateTimes();
+  if(window.stUpdateCountdown) stUpdateCountdown();
+}
+setInterval(tick,1000); tick();
+setInterval(function(){
+  if(document.getElementById('page-cast-timer').classList.contains('active')) castTracker.refreshTimers();
+  if(document.getElementById('page-crew-timer').classList.contains('active')) crewTracker.refreshTimers();
+},10000);
+
+// ── TRACKER FACTORY ──
+function makeTracker(cfg){
+  var COLS=['empId','name','role','callTime','onSetTime'];
+  var COL_MONO={callTime:true,onSetTime:true};
+  var rows=[],nid=1;
+  var sel={r0:0,c0:0,r1:0,c1:0};
+  var dragging=false;
+  var editing=null;
+
+  // ── upload mode ──
+  var replaceOnUpload=true;
+  (function(){try{var s=localStorage.getItem(cfg.storageKey+'_uploadMode');if(s!==null)replaceOnUpload=(s!=='append');}catch(e){}})();
+  function setUploadMode(replace){
+    replaceOnUpload=replace;
+    try{localStorage.setItem(cfg.storageKey+'_uploadMode',replace?'replace':'append');}catch(e){}
+    if(cfg.uploadModeId){
+      var rb=document.getElementById(cfg.uploadModeId+'-replace');
+      var ab=document.getElementById(cfg.uploadModeId+'-append');
+      if(rb)rb.classList.toggle('active',replace);
+      if(ab)ab.classList.toggle('active',!replace);
+    }
+  }
+  function loadFromExtract(people){
+    if(replaceOnUpload) rows=[];
+    people.forEach(function(p){
+      rows.push(mkRow({empId:String(p.id||''),name:String(p.name||''),role:String(p.role||''),
+        callTime:normTime(String(p.callTime||'')),onSetTime:normTime(String(p.onSetTime||''))}));
+    });
+    renderTable(); refreshTimers(); saveToStorage();
+  }
+
+  function mkRow(d){
+    d=d||{};
+    return{id:nid++,empId:d.empId||'',name:d.name||'',role:d.role||'',
+      callTime:d.callTime||'',onSetTime:d.onSetTime||'',isolate:false,
+      arrived:d.arrived||false,arrivedAt:d.arrivedAt||''};
+  }
+
+  // ── storage ──
+  function flashSaved(){
+    var el=document.getElementById(cfg.saveIndId);
+    if(el){el.style.opacity='1';clearTimeout(el._t);el._t=setTimeout(function(){el.style.opacity='0';},1400);}
+  }
+  function saveToStorage(){
+    try{localStorage.setItem(cfg.storageKey,JSON.stringify({rows:rows,nid:nid}));}catch(e){}
+    flashSaved();
+  }
+  function loadFromStorage(){
+    try{
+      var s=localStorage.getItem(cfg.storageKey);
+      if(!s) return false;
+      var d=JSON.parse(s);
+      if(d&&Array.isArray(d.rows)&&d.rows.length){
+        rows=d.rows.map(function(r){
+          return{id:r.id||nid++,empId:r.empId||'',name:r.name||'',role:r.role||'',
+            callTime:r.callTime||'',onSetTime:r.onSetTime||'',isolate:!!r.isolate,
+            arrived:!!r.arrived,arrivedAt:r.arrivedAt||''};
+        });
+        nid=d.nid||rows.length+1;
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+
+  // ── selection ──
+  function selMin(){return{r:Math.min(sel.r0,sel.r1),c:Math.min(sel.c0,sel.c1),r2:Math.max(sel.r0,sel.r1),c2:Math.max(sel.c0,sel.c1)};}
+  function inSel(ri,ci){var s=selMin();return ri>=s.r&&ri<=s.r2&&ci>=s.c&&ci<=s.c2;}
+  function isAnchor(ri,ci){return ri===sel.r0&&ci===sel.c0;}
+
+  function applySelStyles(){
+    document.querySelectorAll('#'+cfg.tbodyId+' td.data').forEach(function(td){
+      var ri=+td.dataset.ri,ci=+td.dataset.ci;
+      td.classList.toggle('in-sel',inSel(ri,ci)&&!isAnchor(ri,ci));
+      td.classList.toggle('anchor-cell',isAnchor(ri,ci));
+    });
+  }
+
+  // ── render table ──
+  function renderTable(){
+    var tbody=document.getElementById(cfg.tbodyId);
+    tbody.innerHTML='';
+    rows.forEach(function(r,ri){
+      var tr=document.createElement('tr');
+      var rn=document.createElement('td');rn.className='rn';rn.textContent=ri+1;tr.appendChild(rn);
+      COLS.forEach(function(col,ci){
+        var td=document.createElement('td');
+        var cls='data '+['w-id','w-name','w-role','w-call','w-onset'][ci];
+        if(COL_MONO[col]) cls+=' mono';
+        td.className=cls; td.dataset.ri=ri; td.dataset.ci=ci;
+        var cv=document.createElement('div');
+        cv.className='cv'+(r[col]?'':' empty');
+        cv.textContent=r[col]||(ci===3?'09:00':ci===4?'08:45':['ID','Name',cfg.rolePlaceholder,'',''][ci]);
+        if(!r[col]) cv.style.opacity='0.3';
+        td.appendChild(cv);
+        var inp=document.createElement('input');
+        inp.className='cell-editor'+(COL_MONO[col]?' mono':'');
+        inp.type='text'; inp.value=r[col];
+        inp.placeholder=['ID','Name',cfg.rolePlaceholder,'09:00','08:45'][ci];
+        td.appendChild(inp);
+        td.addEventListener('mousedown',function(e){
+          if(editing) commitEdit(); e.preventDefault();
+          sel.r0=ri;sel.c0=ci;sel.r1=ri;sel.c1=ci; dragging=true;
+          applySelStyles(); document.getElementById(cfg.tableId).focus();
+        });
+        td.addEventListener('mouseover',function(){if(dragging){sel.r1=ri;sel.c1=ci;applySelStyles();}});
+        td.addEventListener('dblclick',function(e){e.preventDefault();startEdit(ri,ci,null);});
+        tr.appendChild(td);
+      });
+      var ic=document.createElement('td');ic.className='ic';
+      var cb=document.createElement('input');cb.type='checkbox';cb.className='iso-check';cb.checked=r.isolate;
+      cb.addEventListener('change',(function(row){return function(){row.isolate=this.checked;refreshTimers();};})(r));
+      ic.appendChild(cb);tr.appendChild(ic);
+      var dc=document.createElement('td');dc.className='dc';
+      var db=document.createElement('button');db.className='del-btn';db.textContent='×';
+      db.addEventListener('click',(function(ri2){return function(){if(editing)commitEdit();rows.splice(ri2,1);renderTable();refreshTimers();saveToStorage();};})(ri));
+      dc.appendChild(db);tr.appendChild(dc);
+      tbody.appendChild(tr);
+    });
+    applySelStyles();
+  }
+
+  // ── editing ──
+  function getTd(ri,ci){
+    var tr=document.getElementById(cfg.tbodyId).children[ri];
+    if(!tr) return null;
+    return tr.querySelector('[data-ri="'+ri+'"][data-ci="'+ci+'"]');
+  }
+  function startEdit(ri,ci,initialChar){
+    if(editing) commitEdit();
+    var td=getTd(ri,ci);if(!td) return;
+    var inp=td.querySelector('.cell-editor');
+    var cv=td.querySelector('.cv');
+    if(!inp) return;
+    editing={ri:ri,ci:ci,inp:inp,cv:cv};
+    cv.style.display='none'; inp.style.display='block';
+    if(initialChar!==null&&initialChar!==undefined){inp.value=initialChar;}
+    else{inp.value=rows[ri][COLS[ci]];}
+    inp.focus();
+    if(initialChar===null||initialChar===undefined) inp.select();
+    inp.addEventListener('keydown',onEditorKey);
+    inp.addEventListener('blur',function(){setTimeout(function(){if(editing&&editing.inp===inp)commitEdit();},80);});
+  }
+  function commitEdit(){
+    if(!editing) return;
+    var ri=editing.ri,ci=editing.ci,inp=editing.inp,cv=editing.cv;
+    var col=COLS[ci];
+    var v=inp.value.trim();
+    if(col==='callTime'||col==='onSetTime') v=normTime(v);
+    rows[ri][col]=v;
+    inp.style.display='none'; inp.removeEventListener('keydown',onEditorKey);
+    cv.style.display='';
+    cv.textContent=v||(ci===3?'09:00':ci===4?'08:45':['ID','Name',cfg.rolePlaceholder,'',''][ci]);
+    cv.style.opacity=v?'':'0.3';
+    cv.className='cv'+(v?'':' empty');
+    editing=null; refreshTimers(); saveToStorage();
+  }
+  function onEditorKey(e){
+    if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();commitEdit();document.getElementById(cfg.tableId).focus();}
+    if(e.key==='Tab'){
+      e.preventDefault(); commitEdit();
+      var ri=sel.r0,ci=sel.c0;
+      if(e.shiftKey){ci--;if(ci<0){ci=COLS.length-1;ri--;}}
+      else{ci++;if(ci>=COLS.length){ci=0;ri++;}}
+      ri=Math.max(0,Math.min(rows.length-1,ri));
+      ci=Math.max(0,Math.min(COLS.length-1,ci));
+      sel.r0=ri;sel.c0=ci;sel.r1=ri;sel.c1=ci; applySelStyles(); startEdit(ri,ci,null);
+    }
+  }
+
+  // ── keyboard nav ──
+  document.getElementById(cfg.tableId).addEventListener('keydown',function(e){
+    if(editing) return;
+    var ri=sel.r0,ci=sel.c0;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();
+      if(e.key==='ArrowDown') ri=Math.min(rows.length-1,ri+1);
+      if(e.key==='ArrowUp') ri=Math.max(0,ri-1);
+      if(e.key==='ArrowRight') ci=Math.min(COLS.length-1,ci+1);
+      if(e.key==='ArrowLeft') ci=Math.max(0,ci-1);
+      sel.r0=ri;sel.c0=ci;sel.r1=ri;sel.c1=ci; applySelStyles(); return;
+    }
+    if(e.key==='Delete'||e.key==='Backspace'){
+      e.preventDefault();
+      var s=selMin();
+      for(var r=s.r;r<=s.r2;r++) for(var c=s.c;c<=s.c2;c++) rows[r][COLS[c]]='';
+      renderTable(); refreshTimers(); saveToStorage(); return;
+    }
+    if(e.key==='Enter'){e.preventDefault();startEdit(sel.r0,sel.c0,null);return;}
+    if(e.key==='Tab'){
+      e.preventDefault();
+      if(e.shiftKey){ci--;if(ci<0){ci=COLS.length-1;ri--;}}
+      else{ci++;if(ci>=COLS.length){ci=0;ri++;}}
+      ri=Math.max(0,Math.min(rows.length-1,ri));
+      ci=Math.max(0,Math.min(COLS.length-1,ci));
+      sel.r0=ri;sel.c0=ci;sel.r1=ri;sel.c1=ci; applySelStyles(); return;
+    }
+    if(e.key.length===1&&!e.ctrlKey&&!e.metaKey) startEdit(sel.r0,sel.c0,e.key);
+  });
+
+  // ── paste ──
+  function applyPaste(raw,startRow,startCol){
+    if(!raw) return;
+    var lines=raw.split(/\r?\n/);
+    while(lines.length&&lines[lines.length-1].trim()==='') lines.pop();
+    if(!lines.length) return;
+    var sep='\t';
+    if(lines[0].indexOf('\t')===-1&&lines[0].indexOf(',')!==-1) sep=',';
+    function splitLine(line){
+      if(sep===','){
+        var result=[],cur='',inQ=false;
+        for(var i=0;i<line.length;i++){
+          var ch=line[i];
+          if(ch==='"'){inQ=!inQ;}
+          else if(ch===','&&!inQ){result.push(cur.trim());cur='';}
+          else cur+=ch;
+        }
+        result.push(cur.trim()); return result;
+      }
+      return line.split('\t').map(function(c){return c.trim();});
+    }
+    var firstCols=splitLine(lines[0]);
+    var colMap=null,matched=0,tempMap={};
+    firstCols.forEach(function(hdr,pi){
+      var h=hdr.toLowerCase().replace(/[^a-z0-9 /#]/g,'').trim();
+      Object.keys(COL_ALIASES).forEach(function(col){
+        if(COL_ALIASES[col].indexOf(h)!==-1){tempMap[pi]=COLS.indexOf(col);matched++;}
+      });
+    });
+    if(matched>=2) colMap=tempMap;
+    var data=(colMap!==null)?lines.slice(1):lines;
+    if(!data.length) return;
+    while(rows.length<startRow+data.length) rows.push(mkRow());
+    data.forEach(function(line,li){
+      if(!line.trim()) return;
+      var cols=splitLine(line);
+      if(colMap!==null){
+        Object.keys(colMap).forEach(function(pi){
+          var ci=colMap[pi];
+          if(ci===undefined||ci===-1) return;
+          var v=(cols[+pi]||'').trim();
+          var col=COLS[ci];
+          if(col==='callTime'||col==='onSetTime') v=normTime(v);
+          rows[startRow+li][col]=v;
+        });
+      } else {
+        cols.forEach(function(val,ci){
+          var fi=startCol+ci;
+          if(fi>=COLS.length) return;
+          var col=COLS[fi];
+          var v=val.trim();
+          if(col==='callTime'||col==='onSetTime') v=normTime(v);
+          rows[startRow+li][col]=v;
+        });
+      }
+    });
+    sel.r0=startRow;sel.c0=colMap?0:startCol;
+    sel.r1=Math.min(startRow+data.length-1,rows.length-1);
+    sel.c1=colMap?COLS.length-1:Math.min(startCol+firstCols.length-1,COLS.length-1);
+    renderTable(); refreshTimers(); saveToStorage();
+  }
+  document.getElementById(cfg.tableId).addEventListener('paste',function(e){
+    e.preventDefault(); if(editing) commitEdit();
+    var raw=(e.clipboardData||window.clipboardData).getData('text/plain');
+    if(raw) applyPaste(raw,sel.r0,sel.c0);
+  });
+  document.getElementById(cfg.tbodyId).addEventListener('paste',function(e){
+    if(!editing) return; e.preventDefault();
+    var raw=(e.clipboardData||window.clipboardData).getData('text/plain');
+    commitEdit(); if(raw) applyPaste(raw,sel.r0,sel.c0);
+  },true);
+
+  document.addEventListener('mouseup',function(){dragging=false;});
+
+  // ── chip click → arrival toggle ──
+  document.getElementById(cfg.timersId).addEventListener('click',function(e){
+    var chip=e.target.closest('.tc-chip');
+    if(!chip) return;
+    var pid=parseInt(chip.dataset.personId);
+    var row=null;
+    for(var i=0;i<rows.length;i++){if(rows[i].id===pid){row=rows[i];break;}}
+    if(!row) return;
+    row.arrived=!row.arrived;
+    if(row.arrived){
+      var now=accurateNow();
+      row.arrivedAt=pad(now.getHours())+':'+pad(now.getMinutes());
+    } else {
+      row.arrivedAt='';
+    }
+    saveToStorage();
+    refreshTimers();
+  });
+
+  // ── arrival log ──
+  function renderArrivalLog(){
+    var scrollEl=document.getElementById(cfg.arrivalScrollId);
+    var countEl=document.getElementById(cfg.arrivalCountId);
+    if(!scrollEl) return;
+    var arrived=rows.filter(function(r){return r.arrived&&r.name;});
+    if(countEl) countEl.textContent=arrived.length+' arrived';
+    if(!arrived.length){
+      scrollEl.innerHTML='<div class="arr-empty">No arrivals logged yet — click a name chip to mark arrival</div>';
+      return;
+    }
+    arrived.sort(function(a,b){return (a.arrivedAt||'99:99').localeCompare(b.arrivedAt||'99:99');});
+    var html='<table class="arr-table"><thead><tr>'+
+      '<th>Name</th><th>Role</th><th>Call</th><th>Arrived</th><th>Status</th>'+
+      '</tr></thead><tbody>';
+    arrived.forEach(function(r){
+      var callT=parseTime(r.callTime);
+      var arrT=r.arrivedAt?parseTime(r.arrivedAt):null;
+      var onTime=(!callT||!arrT)||(arrT.getTime()<=callT.getTime());
+      var callDisp=r.callTime?fmt12h(parseInt(r.callTime.split(':')[0]),parseInt(r.callTime.split(':')[1])):'--';
+      var arrDisp=r.arrivedAt?fmt12h(parseInt(r.arrivedAt.split(':')[0]),parseInt(r.arrivedAt.split(':')[1])):'--';
+      var badge=onTime
+        ?'<span class="arr-badge on-time">ON TIME</span>'
+        :'<span class="arr-badge late">LATE</span>';
+      html+='<tr>'+
+        '<td>'+esc(r.name)+'</td>'+
+        '<td>'+esc(r.role||'')+'</td>'+
+        '<td class="mono">'+callDisp+'</td>'+
+        '<td class="mono">'+arrDisp+'</td>'+
+        '<td>'+badge+'</td>'+
+        '</tr>';
+    });
+    html+='</tbody></table>';
+    scrollEl.innerHTML=html;
+  }
+
+  // ── timers ──
+  function refreshTimers(){
+    var warnMs=(parseInt(document.getElementById(cfg.warnId).value)||15)*60000;
+    var now=accurateNow();
+    var wrap=document.getElementById(cfg.timersId);
+    var groups={},isoList=[];
+    rows.forEach(function(r){
+      if(!r.callTime||!r.name) return;
+      if(!groups[r.callTime]) groups[r.callTime]=[];
+      groups[r.callTime].push(r);
+      if(r.isolate) isoList.push(r);
+    });
+    var entries=[];
+    Object.keys(groups).forEach(function(ct){
+      var cd=parseTime(ct);if(!cd)return;
+      entries.push({cd:cd,wt:new Date(cd-warnMs),members:groups[ct],iso:false});
+    });
+    isoList.forEach(function(r){
+      var cd=parseTime(r.callTime);if(!cd)return;
+      entries.push({cd:cd,wt:new Date(cd-warnMs),members:[r],iso:true});
+    });
+    entries.sort(function(a,b){return a.cd-b.cd;});
+    if(!entries.length){
+      wrap.innerHTML='<div class="nt">Enter call times to see countdowns</div>';
+      renderArrivalLog();
+      return;
+    }
+    wrap.innerHTML='';
+    entries.forEach(function(e){
+      var mc=e.cd-now,mw=e.wt-now;
+      var state=mc<0?'past':mw<=0?'warning':'upcoming';
+      var cs=fmt12h(e.cd.getHours(),e.cd.getMinutes());
+      var cs24=pad(e.cd.getHours())+':'+pad(e.cd.getMinutes());
+      var cm=state==='upcoming'?mw:mc;
+      var lbl=state==='past'?'CALLED':state==='warning'?'WARN':'UPCOMING';
+
+      var chipsHtml=e.members.map(function(m){
+        var chipState=m.arrived?'arrived':state==='past'?'missing':state==='warning'?'warn':'';
+        var icon=m.arrived?'✓ ':'';
+        var timeStr=m.arrived&&m.arrivedAt?' · '+m.arrivedAt:'';
+        var roleHtml=m.role?'<span class="tc-chip-role">'+esc(m.role)+'</span>':'';
+        return '<div class="tc-chip'+(chipState?' '+chipState:'')+'" data-person-id="'+m.id+'">'+icon+esc(m.name)+timeStr+roleHtml+'</div>';
+      }).join('');
+
+      var isoHtml=e.iso?'<span class="tc-iso">ISO</span>':'';
+
+      var card=document.createElement('div');
+      card.className='tc-card '+state;
+      card.innerHTML=
+        '<div class="tc-head">'+
+          '<span class="tc-ct12">'+cs+'</span>'+
+          '<span class="tc-ct24">'+cs24+'</span>'+
+          '<div class="tc-badge '+state+'">'+lbl+'</div>'+
+          isoHtml+
+        '</div>'+
+        '<div class="tc-chips">'+chipsHtml+'</div>'+
+        '<div class="tc-foot">'+
+          '<span class="tc-cd-lbl">'+(state==='past'?'after call':'until call')+'</span>'+
+          '<span class="tc-cd '+state+'">'+fmtMs(cm)+'</span>'+
+        '</div>';
+      wrap.appendChild(card);
+    });
+    renderArrivalLog();
+  }
+
+  // ── PDF single-pass extraction ──
+  var SYSTEM=cfg.extractMode==='cast'
+    ?'You extract cast and background data from film/TV production call sheets. Extract ONLY cast members, actors, and background/BG performers. Do NOT include crew or production staff. Focus on sections labeled Cast, Talent, Background, BG, Atmosphere. Also extract header info from the top of the sheet. Return ONLY raw JSON, no markdown.'
+    :'You extract crew data from film/TV production call sheets. Extract ONLY crew members and department staff. Do NOT include cast, actors, or background performers. Focus on crew call sections and department breakdowns (Camera, Sound, Lighting, Art, AD, etc.). Also extract header info from the top of the sheet. Return ONLY raw JSON, no markdown.';
+
+  var EXTRACT_PROMPT='Extract from this call sheet and return exactly this JSON structure (no markdown, no explanation):\n{"people":[{"id":"","name":"","role":"","callTime":"","onSetTime":""}],"header":{"production":"","episode":"","director":"","date":"","callTime":"","location":"","shootDay":""}}\npeople: id=badge/ID or empty, name=full name, role='+(cfg.extractMode==='cast'?'character name':'job title/department')+', callTime=HH:MM 24h, onSetTime=HH:MM 24h (same as callTime if not listed separately).\nheader: production=show name, episode=ep or scene number, director=director name, date=shoot date, callTime=general call time HH:MM, location=filming location, shootDay=shoot day number as string. Use empty string for any missing field.';
+
+  (function(){
+    var zone=document.getElementById(cfg.pdfZoneId);
+    var inp=document.getElementById(cfg.pdfInputId);
+    var stat=document.getElementById(cfg.pdfStatusId);
+
+    inp.addEventListener('change',function(){if(inp.files[0])processPDF(inp.files[0]);inp.value='';});
+    zone.addEventListener('dragover',function(e){e.preventDefault();zone.classList.add('drag-over');});
+    zone.addEventListener('dragleave',function(){zone.classList.remove('drag-over');});
+    zone.addEventListener('drop',function(e){
+      e.preventDefault();zone.classList.remove('drag-over');
+      var f=e.dataTransfer.files[0];
+      if(f&&f.type==='application/pdf') processPDF(f);
+      else showStatus('error','PDF files only.');
+    });
+
+    function showStatus(type,html){
+      stat.className='pdf-status '+type; stat.style.display='flex';
+      stat.innerHTML=type==='loading'?'<div class="spinner"></div><span>'+html+'</span>':'<span>'+html+'</span>';
+    }
+    function processPDF(file){
+      showStatus('loading','Reading PDF…');
+      var reader=new FileReader();
+      reader.onload=function(e){runExtract(e.target.result.split(',')[1]);};
+      reader.readAsDataURL(file);
+    }
+    async function runExtract(b64){
+      if(location.protocol==='file:'){
+        showStatus('error','&#9888; Open via <strong>http://localhost:5000</strong> — file:// cannot reach the server.');
+        return;
+      }
+      try{
+        showStatus('loading','Extracting '+(cfg.extractMode==='cast'?'cast & BG':'crew')+'…');
+        var body={
+          model:'claude-sonnet-4-6',
+          max_tokens:4096,
+          system:SYSTEM,
+          messages:[{role:'user',content:[
+            {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+            {type:'text',text:EXTRACT_PROMPT}
+          ]}]
+        };
+        var resp=await fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        if(!resp.ok){var t=await resp.text();throw new Error('API '+resp.status+': '+t.substring(0,200));}
+        var data=await resp.json();
+        var raw=(data.content||[]).map(function(b){return b.text||'';}).join('').trim();
+        raw=raw.replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'').trim();
+        var result=JSON.parse(raw);
+        var people=Array.isArray(result.people)?result.people:(Array.isArray(result)?result:[]);
+        if(!people.length){showStatus('error','No people found in PDF.');return;}
+        if(replaceOnUpload) rows=[];
+        people.forEach(function(p){
+          rows.push(mkRow({empId:String(p.id||''),name:String(p.name||''),role:String(p.role||''),
+            callTime:normTime(String(p.callTime||'')),onSetTime:normTime(String(p.onSetTime||''))}));
+        });
+        renderTable(); refreshTimers(); saveToStorage();
+        if(result.header){
+          var h=result.header;
+          if(h.production&&!uhState.production) uhSetVal('production',String(h.production));
+          if(h.episode&&!uhState.episode) uhSetVal('episode',String(h.episode));
+          if(h.director&&!uhState.director) uhSetVal('director',String(h.director));
+          if(h.location&&!uhState.location) uhSetVal('location',String(h.location));
+          if(h.callTime&&!uhState.callTime) uhSetVal('callTime',normTime(String(h.callTime)));
+          if(h.shootDay&&!uhState.shootDay) uhSetVal('shootDay',String(h.shootDay));
+          uhSave();
+        }
+        showStatus('success','&#10003; Imported '+people.length+' '+(cfg.extractMode==='cast'?'cast member':'crew member')+(people.length===1?'':'s')+'.');
+      }catch(e){
+        showStatus('error','Error: '+e.message);
+        console.error(e);
+      }
+    }
+  })();
+
+  // ── public API ──
+  function clearAll(){
+    rows=[];nid=1;sel={r0:0,c0:0,r1:0,c1:0};editing=null;
+    for(var i=0;i<5;i++) rows.push(mkRow());
+    renderTable();refreshTimers();saveToStorage();
+  }
+  function addRow(){
+    if(editing) commitEdit();
+    rows.push(mkRow());renderTable();
+    sel.r0=rows.length-1;sel.c0=1;sel.r1=sel.r0;sel.c1=sel.c0;
+    applySelStyles();startEdit(sel.r0,sel.c0,null);saveToStorage();
+  }
+  document.getElementById(cfg.warnId).addEventListener('input',refreshTimers);
+  document.getElementById(cfg.warnId).addEventListener('change',refreshTimers);
+
+  function init(){
+    if(!loadFromStorage()){for(var i=0;i<5;i++) rows.push(mkRow());}
+    renderTable(); refreshTimers();
+    setUploadMode(replaceOnUpload);
+  }
+
+  return{init:init,clearAll:clearAll,addRow:addRow,refreshTimers:refreshTimers,
+    setUploadMode:setUploadMode,loadFromExtract:loadFromExtract,
+    commitIfOpen:function(){if(editing)commitEdit();}};
+}
+
+// ── SCENE BAR ──
+var sceneState={scenes:[],currentIdx:-1,collapsed:false};
+
+function sbLoad(){
+  try{
+    var s=localStorage.getItem('settools_scenes');
+    if(s){var d=JSON.parse(s);sceneState.scenes=d.scenes||[];sceneState.currentIdx=d.currentIdx!=null?d.currentIdx:-1;sceneState.collapsed=!!d.collapsed;}
+  }catch(e){}
+}
+function sbSave(){
+  try{localStorage.setItem('settools_scenes',JSON.stringify(sceneState));}catch(e){}
+}
+function updateLayout(){
+  var sbEl=document.getElementById('scene-bar');
+  var navEl=document.querySelector('nav');
+  var sbH=sbEl?sbEl.offsetHeight:38;
+  var above=76+sbH;
+  if(navEl) navEl.style.top=above+'px';
+  document.documentElement.style.setProperty('--above-nav',above+'px');
+}
+function renderSceneBar(){
+  var chipsEl=document.getElementById('sb-chips');
+  var detailEl=document.getElementById('sb-detail');
+  var toggleEl=document.getElementById('sb-toggle');
+  if(!chipsEl) return;
+  var scenes=sceneState.scenes;
+  var ci=sceneState.currentIdx;
+  var collapsed=sceneState.collapsed;
+
+  // Chips
+  if(!scenes.length){
+    chipsEl.innerHTML='<div class="sb-no-scenes">No scenes loaded — upload a call sheet</div>';
+    detailEl.style.display='none';
+    if(toggleEl) toggleEl.style.display='none';
+  } else {
+    if(toggleEl) toggleEl.style.display='';
+    var html='';
+    scenes.forEach(function(sc,idx){
+      var cls='sb-chip'+(idx===ci?' active':idx<ci?' done':'');
+      html+='<div class="'+cls+'" onclick="setCurrentScene('+idx+')">'+esc(sc.num||('S'+(idx+1)))+'</div>';
+    });
+    // Prev/Next nav buttons
+    html+='<div class="sb-nav-btns">'+
+      '<button class="sb-nav-btn" '+(ci<=0?'disabled':'')+' onclick="setCurrentScene(Math.max(0,'+(ci-1)+'))">◀</button>'+
+      '<button class="sb-nav-btn" '+(ci>=scenes.length-1?'disabled':'')+' onclick="setCurrentScene(Math.min('+(scenes.length-1)+','+(ci+1)+'))">▶</button>'+
+      '</div>';
+    chipsEl.innerHTML=html;
+
+    // Scroll active chip into view
+    var activeChip=chipsEl.querySelector('.sb-chip.active');
+    if(activeChip) setTimeout(function(){activeChip.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});},50);
+
+    // Detail section
+    if(collapsed){
+      detailEl.style.display='none';
+    } else if(ci>=0&&ci<scenes.length){
+      var sc=scenes[ci];
+      var estHtml=sc.estStart
+        ?'<span class="sb-d-est">EST '+esc(sc.estStart)+'</span>'
+        :'<span class="sb-d-est missing">EST N/A</span>';
+      var castHtml=sc.cast&&sc.cast.length?'<span class="sb-d-cast">Cast: '+esc(sc.cast.join(', '))+'</span>':'';
+      detailEl.innerHTML='<div class="sb-detail-inner">'+
+        '<span class="sb-d-num">SC '+esc(sc.num)+'</span>'+
+        (sc.location?'<span class="sb-d-loc">'+esc(sc.location)+'</span>':'')+
+        (sc.intExt?'<span class="sb-d-tag">'+esc(sc.intExt)+'</span>':'')+
+        (sc.dayNight?'<span class="sb-d-tag">'+esc(sc.dayNight)+'</span>':'')+
+        (sc.scriptDay?'<span class="sb-d-tag">SCRIPT DAY '+esc(sc.scriptDay)+'</span>':'')+
+        estHtml+castHtml+
+        (sc.desc?'<span class="sb-d-desc">'+esc(sc.desc)+'</span>':'')+
+        '</div>';
+      detailEl.style.display='';
+    } else {
+      detailEl.innerHTML='<div class="sb-detail-inner"><span style="font-family:var(--mono);font-size:11px;color:var(--text3)">Click a scene to view details</span></div>';
+      detailEl.style.display='';
+    }
+  }
+
+  if(toggleEl) toggleEl.textContent=collapsed?'▼':'▲';
+  requestAnimationFrame(updateLayout);
+}
+
+function setCurrentScene(idx){
+  sceneState.currentIdx=idx;
+  sbSave();
+  renderSceneBar();
+}
+function toggleSceneBar(){
+  sceneState.collapsed=!sceneState.collapsed;
+  sbSave();
+  renderSceneBar();
+}
+
+// ── GLOBAL UH CALL SHEET UPLOAD ──
+var UH_EXTRACT_PROMPT='Extract from this call sheet and return ONLY this raw JSON (no markdown, no explanation):\n'+
+  '{"cast":[{"id":"","name":"","role":"","callTime":"","onSetTime":""}],'+
+  '"crew":[{"id":"","name":"","role":"","callTime":"","onSetTime":""}],'+
+  '"header":{"production":"","episode":"","director":"","date":"","callTime":"","firstShot":"","location":"","shootDay":""},'+
+  '"scenes":[{"num":"","location":"","intExt":"","dayNight":"","scriptDay":"","desc":"","cast":[],"estStart":""}]}\n\n'+
+  'cast: actors and background performers ONLY. role=character name.\n'+
+  'crew: department crew ONLY (not cast). role=job title or department.\n'+
+  'header: production=show name, episode=ep or scene number, callTime=general call HH:MM 24h, firstShot=first shot up time HH:MM 24h, shootDay=shoot day number as string.\n'+
+  'scenes: ONLY the shooting schedule on the FRONT PAGE (today\'s scenes). Do NOT include the advanced schedule. '+
+  'num=scene number (e.g. "5" or "4B"), intExt="INT" or "EXT", dayNight="DAY" or "NIGHT", '+
+  'estStart=estimated start time HH:MM 24h (empty string if not listed), cast=array of cast ID numbers as strings.\n'+
+  'All times in HH:MM 24h format. Use empty string for any missing field. Never invent data.';
+
+function uhUploadClick(){
+  document.getElementById('uh-pdf-input').click();
+}
+document.getElementById('uh-pdf-input').addEventListener('change',function(){
+  if(this.files[0]) uhProcessPDF(this.files[0]);
+  this.value='';
+});
+function uhShowStatus(type,msg){
+  var el=document.getElementById('uh-upload-status');
+  if(!el) return;
+  el.className='uh-upload-status'+(type?' '+type:'');
+  el.textContent=msg;
+  clearTimeout(el._t);
+  if(type==='success'||type==='error') el._t=setTimeout(function(){el.textContent='';el.className='uh-upload-status';},6000);
+}
+function uhProcessPDF(file){
+  if(location.protocol==='file:'){uhShowStatus('error','Use http://localhost:5000');return;}
+  var reader=new FileReader();
+  reader.onload=function(ev){uhRunExtract(ev.target.result.split(',')[1]);};
+  reader.readAsDataURL(file);
+}
+async function uhRunExtract(b64){
+  uhShowStatus('','Extracting…');
+  try{
+    var body={
+      model:'claude-sonnet-4-6',
+      max_tokens:8192,
+      system:'You are a film/TV production call sheet parser. Extract all structured data precisely as requested. Return ONLY raw JSON.',
+      messages:[{role:'user',content:[
+        {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+        {type:'text',text:UH_EXTRACT_PROMPT}
+      ]}]
+    };
+    var resp=await fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!resp.ok){var t=await resp.text();throw new Error('API '+resp.status+': '+t.substring(0,200));}
+    var data=await resp.json();
+    var raw=(data.content||[]).map(function(b){return b.text||'';}).join('').trim();
+    raw=raw.replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'').trim();
+    var result=JSON.parse(raw);
+
+    // Header
+    if(result.header){
+      var h=result.header;
+      if(h.production) uhSetVal('production',String(h.production));
+      if(h.episode) uhSetVal('episode',String(h.episode));
+      if(h.director) uhSetVal('director',String(h.director));
+      if(h.location) uhSetVal('location',String(h.location));
+      if(h.callTime) uhSetVal('callTime',normTime(String(h.callTime)));
+      if(h.firstShot) uhSetVal('firstShot',normTime(String(h.firstShot)));
+      if(h.shootDay) uhSetVal('shootDay',String(h.shootDay));
+      uhSave();
+    }
+
+    // Cast
+    var castCount=0;
+    if(Array.isArray(result.cast)&&result.cast.length){
+      castTracker.loadFromExtract(result.cast);
+      castCount=result.cast.length;
+    }
+
+    // Crew
+    var crewCount=0;
+    if(Array.isArray(result.crew)&&result.crew.length){
+      crewTracker.loadFromExtract(result.crew);
+      crewCount=result.crew.length;
+    }
+
+    // Scenes
+    var sceneCount=0;
+    if(Array.isArray(result.scenes)&&result.scenes.length){
+      sceneState.scenes=result.scenes;
+      sceneState.currentIdx=-1;
+      sbSave();
+      renderSceneBar();
+      sceneCount=result.scenes.length;
+    }
+
+    localStorage.setItem('settools_uh_cs','1');
+    uhCallSheetLoaded=true;
+    if(window.stUpdateZoneLocks) stUpdateZoneLocks();
+    uhShowStatus('success',castCount+' cast · '+crewCount+' crew · '+sceneCount+' scenes');
+  }catch(e){
+    uhShowStatus('error',e.message.substring(0,60));
+    console.error(e);
+  }
+}
+
+// ── SCENE TRACKER (Tool 3) ──
+;(function(){
+  var stRows=[],stCurrentId=null,stNid=1,stDragging=null;
+  var stSchedLoaded=false,stStripLoaded=false;
+
+  function stMkRow(d){
+    d=d||{};
+    return{id:stNid++,num:d.num||'',location:d.location||'',intExt:d.intExt||'',
+      dayNight:d.dayNight||'',scriptDay:d.scriptDay||'',pages:d.pages||'',
+      cast:Array.isArray(d.cast)?d.cast:[],desc:d.desc||'',
+      estStart:d.estStart||'',estDuration:d.estDuration||'',aiEstStart:'',
+      actualStart:d.actualStart||'',actualEnd:d.actualEnd||'',
+      originalIdx:d.originalIdx!=null?d.originalIdx:-1};
+  }
+
+  function stSave(){
+    try{localStorage.setItem('settools_st',JSON.stringify({rows:stRows,nid:stNid,currentId:stCurrentId,schedLoaded:stSchedLoaded,stripLoaded:stStripLoaded}));}catch(e){}
+  }
+  function stLoad(){
+    try{
+      var s=localStorage.getItem('settools_st');if(!s) return;
+      var d=JSON.parse(s);
+      if(d.rows&&d.rows.length){
+        stRows=d.rows.map(function(r,i){return{id:r.id||stNid++,num:r.num||'',location:r.location||'',intExt:r.intExt||'',dayNight:r.dayNight||'',scriptDay:r.scriptDay||'',pages:r.pages||'',cast:r.cast||[],desc:r.desc||'',estStart:r.estStart||'',estDuration:r.estDuration||'',aiEstStart:r.aiEstStart||'',actualStart:r.actualStart||'',actualEnd:r.actualEnd||'',originalIdx:r.originalIdx!=null?r.originalIdx:i};});
+        stNid=d.nid||stRows.length+1;
+        stCurrentId=d.currentId||null;
+        stSchedLoaded=!!d.schedLoaded;stStripLoaded=!!d.stripLoaded;
+      }
+    }catch(e){}
+  }
+
+  function stCurrentIdx(){
+    if(stCurrentId===null) return -1;
+    for(var i=0;i<stRows.length;i++){if(stRows[i].id===stCurrentId) return i;}
+    return -1;
+  }
+
+  function parseDur(d){
+    if(!d) return 0; d=String(d).trim();
+    if(d.charAt(0)===':') return parseInt(d.slice(1))||0;
+    var p=d.split(':');if(p.length===2) return (parseInt(p[0])||0)*60+(parseInt(p[1])||0);
+    return parseInt(d)||0;
+  }
+  function fmtDur(min){var h=Math.floor(min/60),m=min%60;return h>0?h+'h '+m+'m':m+'m';}
+  function stFmtT(hhmm){
+    if(!hhmm) return '';var p=hhmm.split(':');if(p.length<2) return hhmm;
+    return fmt12h(parseInt(p[0]),parseInt(p[1]));
+  }
+  function stIsOriginalOrder(){
+    for(var i=0;i<stRows.length;i++){if(stRows[i].originalIdx!==-1&&stRows[i].originalIdx!==i) return false;}
+    return true;
+  }
+
+  function stCalcAiEst(){
+    if(stIsOriginalOrder()){stRows.forEach(function(r){r.aiEstStart='';});return;}
+    var anchorMs=null;
+    if(stRows.length&&stRows[0].estStart){var t=parseTime(stRows[0].estStart);if(t) anchorMs=t.getTime();}
+    if(!anchorMs&&uhState.callTime){var ct=parseTime(uhState.callTime);if(ct) anchorMs=ct.getTime();}
+    if(!anchorMs) return;
+    var curMs=anchorMs;
+    stRows.forEach(function(r){
+      var d=new Date(curMs);
+      r.aiEstStart=pad(d.getHours())+':'+pad(d.getMinutes());
+      curMs+=parseDur(r.estDuration)*60000;
+    });
+  }
+
+  function stShowStat(id,type,msg){
+    var el=document.getElementById(id);if(!el) return;
+    el.className='st-uz-stat'+(type?' '+type:'');el.textContent=msg;
+  }
+
+  // ── Render table ──
+  function stRender(){
+    var tbody=document.getElementById('st-tbody');if(!tbody) return;
+    var ci=stCurrentIdx();
+    tbody.innerHTML='';
+    if(!stRows.length){
+      var tr=document.createElement('tr');var td=document.createElement('td');
+      td.colSpan=13;td.style.cssText='text-align:center;padding:40px;color:var(--text3);font-family:var(--mono);font-size:11px';
+      td.textContent='No scenes loaded — upload Shooting Schedule and/or Strip Schedule PDFs above';
+      tr.appendChild(td);tbody.appendChild(tr);return;
+    }
+    stRows.forEach(function(r,ri){
+      var isCurrent=(ri===ci),isDone=ci!==-1&&ri<ci;
+      var tr=document.createElement('tr');
+      tr.className='st-tr'+(isCurrent?' st-current':isDone?' st-done':'');
+      tr.setAttribute('draggable','true');tr.dataset.ri=ri;
+
+      function mkTd(txt,cls){var td=document.createElement('td');td.className=cls||'';td.textContent=txt!=null?txt:'';return td;}
+
+      // Row num (drag handle)
+      var rn=mkTd(ri+1,'rn');rn.title='Drag to reorder · double-click to start this scene';
+      rn.addEventListener('dblclick',function(){stSetCurrent(ri);});
+      tr.appendChild(rn);
+
+      tr.appendChild(mkTd(r.num,'mono'));
+
+      var locTd=mkTd(r.location,'');locTd.title=r.location;tr.appendChild(locTd);
+      tr.appendChild(mkTd(r.intExt,'mono'));tr.appendChild(mkTd(r.dayNight,'mono'));tr.appendChild(mkTd(r.pages,'mono'));
+      tr.appendChild(mkTd(r.cast&&r.cast.length?r.cast.join(', '):'','mono'));
+
+      // Est Start (red if missing)
+      var estSTd=document.createElement('td');
+      if(r.estStart){estSTd.className='mono';estSTd.textContent=stFmtT(r.estStart);}
+      else{estSTd.className='missing';estSTd.textContent='N/A';}
+      tr.appendChild(estSTd);
+
+      // Est Duration (red if missing)
+      var estDTd=document.createElement('td');
+      if(r.estDuration){estDTd.className='mono';estDTd.textContent=r.estDuration;}
+      else{estDTd.className='missing';estDTd.textContent='N/A';}
+      tr.appendChild(estDTd);
+
+      // AI Est Start (blue when populated, dash otherwise)
+      var aiTd=document.createElement('td');
+      if(r.aiEstStart){aiTd.className='ai-est';aiTd.textContent=stFmtT(r.aiEstStart);}
+      else{aiTd.style.cssText='color:var(--text3);font-family:var(--mono)';aiTd.textContent='—';}
+      tr.appendChild(aiTd);
+
+      // Actual Start
+      var asTd=document.createElement('td');
+      if(r.actualStart){asTd.className='actual';asTd.textContent=stFmtT(r.actualStart);}
+      else if(isCurrent){asTd.className='actual';asTd.textContent='● ROLLING';}
+      else{asTd.style.cssText='color:var(--text3)';asTd.textContent='—';}
+      tr.appendChild(asTd);
+
+      // Actual End
+      var aeTd=document.createElement('td');
+      if(r.actualEnd){aeTd.className='actual';aeTd.textContent=stFmtT(r.actualEnd);}
+      else{aeTd.style.cssText='color:var(--text3)';aeTd.textContent='—';}
+      tr.appendChild(aeTd);
+
+      // Delete
+      var delTd=document.createElement('td');delTd.style.textAlign='center';
+      var delBtn=document.createElement('button');delBtn.className='del-btn';delBtn.textContent='×';
+      delBtn.addEventListener('click',(function(ri2){return function(){
+        if(stRows[ri2].id===stCurrentId) stCurrentId=null;
+        stRows.splice(ri2,1);stCalcAiEst();stRender();stRenderLog();stRenderNav();stSave();
+      };})(ri));
+      delTd.appendChild(delBtn);tr.appendChild(delTd);
+
+      // Drag events
+      tr.addEventListener('dragstart',function(e){
+        stDragging=ri;e.dataTransfer.effectAllowed='move';
+        setTimeout(function(){tr.style.opacity='0.4';},0);
+      });
+      tr.addEventListener('dragend',function(){
+        tr.style.opacity='';stDragging=null;
+        document.querySelectorAll('.st-drag-over').forEach(function(el){el.classList.remove('st-drag-over');});
+      });
+      tr.addEventListener('dragover',function(e){
+        e.preventDefault();
+        document.querySelectorAll('.st-drag-over').forEach(function(el){el.classList.remove('st-drag-over');});
+        tr.classList.add('st-drag-over');
+      });
+      tr.addEventListener('drop',function(e){
+        e.preventDefault();tr.classList.remove('st-drag-over');
+        if(stDragging===null||stDragging===ri) return;
+        var toId=stRows[ri].id;
+        var moved=stRows.splice(stDragging,1)[0];
+        var insertAt=stRows.findIndex(function(x){return x.id===toId;});
+        if(insertAt===-1) insertAt=stRows.length;
+        stRows.splice(insertAt,0,moved);
+        stCalcAiEst();stRender();stRenderLog();stRenderNav();stSave();
+      });
+
+      tbody.appendChild(tr);
+    });
+    setTimeout(function(){var cur=tbody.querySelector('.st-current');if(cur) cur.scrollIntoView({behavior:'smooth',block:'nearest'});},60);
+  }
+
+  // ── Render log ──
+  function stRenderLog(){
+    var scrollEl=document.getElementById('st-log-scroll');
+    var countEl=document.getElementById('st-log-count');
+    if(!scrollEl) return;
+    var started=stRows.filter(function(r){return r.actualStart;});
+    if(countEl) countEl.textContent=started.length+' scene'+(started.length===1?'':'s')+' logged';
+    if(!started.length){
+      scrollEl.innerHTML='<div class="st-log-empty">No scenes started yet — use ◀ ▶ or double-click a row number to start</div>';return;
+    }
+    var html='<table class="st-log-t"><thead><tr><th>#</th><th>Scene</th><th>Location</th><th>Est.Start</th><th>Act.Start</th><th>Est.Dur</th><th>Act.Dur</th><th>Variance</th><th>Status</th></tr></thead><tbody>';
+    var order=0;
+    stRows.forEach(function(r){
+      if(!r.actualStart) return; order++;
+      var estS=r.estStart?stFmtT(r.estStart):'<span style="color:var(--danger)">N/A</span>';
+      var actS=stFmtT(r.actualStart);
+      var estDurMin=parseDur(r.estDuration);
+      var actDurMin=0;
+      if(r.actualEnd){var s=parseTime(r.actualStart),e=parseTime(r.actualEnd);if(s&&e) actDurMin=Math.round((e.getTime()-s.getTime())/60000);}
+      var estDurTxt=r.estDuration?r.estDuration:'<span style="color:var(--danger)">N/A</span>';
+      var actDurTxt=actDurMin>0?fmtDur(actDurMin):(r.actualEnd?'—':'<span style="color:var(--accent)">ROLLING</span>');
+      var variance='—',badge='';
+      if(estDurMin&&actDurMin){var v=actDurMin-estDurMin;variance=(v>0?'+':'')+v+'m';badge=v>0?'<span class="st-badge behind">BEHIND</span>':'<span class="st-badge ahead">AHEAD</span>';}
+      else if(!r.actualEnd){badge='<span class="st-badge rolling">ROLLING</span>';}
+      html+='<tr><td class="mono">'+order+'</td><td class="mono">'+esc(r.num)+'</td><td>'+esc(r.location)+'</td><td class="mono">'+estS+'</td><td class="mono">'+actS+'</td><td class="mono">'+estDurTxt+'</td><td class="mono">'+actDurTxt+'</td><td class="mono">'+variance+'</td><td>'+badge+'</td></tr>';
+    });
+    html+='</tbody></table>';scrollEl.innerHTML=html;
+  }
+
+  // ── Nav display + countdown ──
+  function stRenderNav(){
+    var ci=stCurrentIdx();var r=ci>=0?stRows[ci]:null;
+    var numEl=document.getElementById('st-si-num');var locEl=document.getElementById('st-si-loc');
+    var prevBtn=document.getElementById('st-prev-btn');var nextBtn=document.getElementById('st-next-btn');
+    if(numEl) numEl.textContent=r?'SC '+r.num:'No scene selected';
+    if(locEl) locEl.textContent=r?((r.intExt?r.intExt+' · ':'')+r.location):'—';
+    if(prevBtn) prevBtn.disabled=(ci<=0);
+    if(nextBtn) nextBtn.disabled=(!stRows.length||ci>=stRows.length-1);
+    stUpdateCountdown();
+  }
+
+  function stUpdateCountdown(){
+    var cdEl=document.getElementById('st-countdown');var cdLblEl=document.getElementById('st-cd-lbl');
+    if(!cdEl) return;
+    var ci=stCurrentIdx();var r=ci>=0?stRows[ci]:null;
+    if(!r){cdEl.textContent='—';cdEl.className='st-countdown empty';if(cdLblEl)cdLblEl.textContent='—';return;}
+    var now=accurateNow(),nowMs=now.getTime();
+    if(r.actualStart&&!r.actualEnd){
+      var startT=parseTime(r.actualStart);
+      if(!startT){cdEl.textContent='ROLLING';cdEl.className='st-countdown';if(cdLblEl)cdLblEl.textContent='SHOOTING';return;}
+      var elapsedMin=Math.round((nowMs-startT.getTime())/60000);
+      var estMin=parseDur(r.estDuration);
+      if(estMin){
+        var diff=elapsedMin-estMin;
+        if(diff>0){cdEl.textContent='+'+diff+'m';cdEl.className='st-countdown behind';if(cdLblEl)cdLblEl.textContent='BEHIND';}
+        else if(diff===0){cdEl.textContent='ON TIME';cdEl.className='st-countdown ahead';if(cdLblEl)cdLblEl.textContent='ON SCHEDULE';}
+        else{cdEl.textContent=Math.abs(diff)+'m left';cdEl.className='st-countdown ahead';if(cdLblEl)cdLblEl.textContent='REMAINING';}
+      } else {
+        var h=Math.floor(elapsedMin/60),m=elapsedMin%60;
+        cdEl.textContent=(h?h+'h ':'')+m+'m';cdEl.className='st-countdown';if(cdLblEl)cdLblEl.textContent='ELAPSED';
+      }
+    } else if(!r.actualStart&&r.estStart){
+      var estT=parseTime(r.estStart);
+      if(estT){
+        var diff=estT.getTime()-nowMs;
+        if(diff>0){
+          var h=Math.floor(diff/3600000),m=Math.floor((diff%3600000)/60000);
+          cdEl.textContent=(h?h+'h ':'')+m+'m';cdEl.className='st-countdown';if(cdLblEl)cdLblEl.textContent='UNTIL SC '+r.num;
+        } else {
+          cdEl.textContent='+'+Math.round(-diff/60000)+'m';cdEl.className='st-countdown behind';if(cdLblEl)cdLblEl.textContent='PAST EST START';
+        }
+      } else {cdEl.textContent='—';cdEl.className='st-countdown empty';if(cdLblEl)cdLblEl.textContent='NO EST';}
+    } else {cdEl.textContent='—';cdEl.className='st-countdown empty';if(cdLblEl)cdLblEl.textContent='—';}
+  }
+
+  // ── Advance / set current scene ──
+  window.stAdvance=function(dir){
+    var ci=stCurrentIdx();var newIdx=ci+dir;
+    if(newIdx<0||newIdx>=stRows.length) return;
+    stSetCurrent(newIdx);
+  };
+  function stSetCurrent(newIdx){
+    var now=accurateNow();var nowStr=pad(now.getHours())+':'+pad(now.getMinutes());
+    var ci=stCurrentIdx();var isForward=newIdx>ci;
+    // Auto-log end of current scene when advancing forward
+    if(isForward&&ci>=0&&stRows[ci]&&stRows[ci].actualStart&&!stRows[ci].actualEnd){
+      stRows[ci].actualEnd=nowStr;
+    }
+    stCurrentId=stRows[newIdx]?stRows[newIdx].id:null;
+    // Log start of new scene when moving forward and not already started
+    if(isForward&&stCurrentId&&!stRows[newIdx].actualStart){
+      stRows[newIdx].actualStart=nowStr;
+    }
+    // Sync scene bar chip
+    if(stRows[newIdx]){
+      var snum=stRows[newIdx].num;
+      for(var i=0;i<sceneState.scenes.length;i++){if(sceneState.scenes[i].num===snum){sceneState.currentIdx=i;sbSave();renderSceneBar();break;}}
+    }
+    stCalcAiEst();stRender();stRenderLog();stRenderNav();stSave();
+  }
+  window.stSetCurrent=stSetCurrent;
+
+  window.stAddScene=function(){
+    stRows.push(stMkRow({originalIdx:stRows.length}));
+    stCalcAiEst();stRender();stRenderLog();stRenderNav();stSave();
+  };
+  window.stClearAll=function(){
+    if(!confirm('Clear all scene tracker data?')) return;
+    stRows=[];stCurrentId=null;stNid=1;stSchedLoaded=false;stStripLoaded=false;
+    stShowStat('st-sched-stat','','');stShowStat('st-strip-stat','','');
+    stRender();stRenderLog();stRenderNav();stSave();
+  };
+
+  // ── PDF extraction ──
+  var SCHED_PROMPT='Extract scenes from this shooting schedule for today\'s shoot day. Return ONLY raw JSON:\n'+
+    '{"scenes":[{"num":"","location":"","intExt":"","dayNight":"","scriptDay":"","pages":"","cast":[],"desc":"","estStart":""}]}\n'+
+    'estStart=estimated start time shown as a timestamp before or with the scene block (HH:MM 24h). pages=page count string. cast=cast ID numbers as strings. intExt="INT" or "EXT". dayNight="DAY" or "NIGHT". Never invent data. Empty string for missing fields.';
+  var STRIP_PROMPT='Extract scene durations from this strip schedule. Return ONLY raw JSON:\n'+
+    '{"scenes":[{"num":"","estDuration":""}]}\n'+
+    'estDuration=estimated duration shown for each scene (e.g. ":10", ":30", "1:00", "2:30"). Never invent data. Empty string if not found.';
+
+  async function stRunExtract(b64,mode){
+    var statId=mode==='sched'?'st-sched-stat':'st-strip-stat';
+    stShowStat(statId,'loading','Extracting…');
+    try{
+      var body={model:'claude-sonnet-4-6',max_tokens:4096,
+        system:'You are a film/TV production schedule parser. Return ONLY raw JSON as specified.',
+        messages:[{role:'user',content:[
+          {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+          {type:'text',text:mode==='sched'?SCHED_PROMPT:STRIP_PROMPT}
+        ]}]};
+      var resp=await fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(!resp.ok){var t=await resp.text();throw new Error('API '+resp.status+': '+t.substring(0,120));}
+      var data=await resp.json();
+      var raw=(data.content||[]).map(function(b){return b.text||'';}).join('').trim();
+      raw=raw.replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'').trim();
+      var result=JSON.parse(raw);
+      var scenes=Array.isArray(result.scenes)?result.scenes:(Array.isArray(result)?result:[]);
+      if(!scenes.length){stShowStat(statId,'err','No scenes found');return;}
+
+      if(mode==='sched'){
+        if(!stRows.length){
+          stRows=scenes.map(function(s,i){return stMkRow({num:s.num,location:s.location,intExt:s.intExt,dayNight:s.dayNight,scriptDay:s.scriptDay,pages:s.pages,cast:s.cast||[],desc:s.desc,estStart:s.estStart,originalIdx:i});});
+        } else {
+          scenes.forEach(function(s,i){
+            var ex=stRows.find(function(r){return r.num===s.num;});
+            if(ex){ex.location=s.location||ex.location;ex.intExt=s.intExt||ex.intExt;ex.dayNight=s.dayNight||ex.dayNight;ex.scriptDay=s.scriptDay||ex.scriptDay;ex.pages=s.pages||ex.pages;if(s.cast&&s.cast.length)ex.cast=s.cast;ex.desc=s.desc||ex.desc;ex.estStart=s.estStart||ex.estStart;}
+            else{stRows.push(stMkRow({num:s.num,location:s.location,intExt:s.intExt,dayNight:s.dayNight,scriptDay:s.scriptDay,pages:s.pages,cast:s.cast||[],desc:s.desc,estStart:s.estStart,originalIdx:stRows.length}));}
+          });
+        }
+        stSchedLoaded=true;stShowStat(statId,'ok','✓ '+scenes.length+' scenes');stUpdateZoneLocks();
+      } else {
+        var matched=0;
+        scenes.forEach(function(s){
+          var row=stRows.find(function(r){return r.num===s.num;});
+          if(row&&s.estDuration){row.estDuration=s.estDuration;matched++;}
+        });
+        stStripLoaded=true;stShowStat(statId,'ok','✓ '+matched+'/'+stRows.length+' matched');
+      }
+      stCalcAiEst();stRender();stRenderLog();stRenderNav();stSave();
+    }catch(e){stShowStat(statId,'err',e.message.substring(0,50));console.error(e);}
+  }
+
+  // Wire upload zones
+  (function(){
+    function wire(zoneId,inputId,mode){
+      var zone=document.getElementById(zoneId);var inp=document.getElementById(inputId);
+      if(!zone||!inp) return;
+      function process(file){
+        if(mode==='sched'&&!uhCallSheetLoaded) return;
+        if(mode==='strip'&&!stSchedLoaded) return;
+        if(location.protocol==='file:'){stShowStat(mode==='sched'?'st-sched-stat':'st-strip-stat','err','Use http://localhost:5000');return;}
+        var reader=new FileReader();
+        reader.onload=function(ev){stRunExtract(ev.target.result.split(',')[1],mode);};
+        reader.readAsDataURL(file);
+      }
+      inp.addEventListener('change',function(){if(this.files[0])process(this.files[0]);this.value='';});
+      zone.addEventListener('dragover',function(e){e.preventDefault();zone.classList.add('drag-over');});
+      zone.addEventListener('dragleave',function(){zone.classList.remove('drag-over');});
+      zone.addEventListener('drop',function(e){
+        e.preventDefault();zone.classList.remove('drag-over');
+        var f=e.dataTransfer.files[0];if(f&&f.type==='application/pdf') process(f);
+      });
+    }
+    wire('st-sched-zone','st-sched-input','sched');
+    wire('st-strip-zone','st-strip-input','strip');
+  })();
+
+  function stUpdateZoneLocks(){
+    var schedLocked=!uhCallSheetLoaded;
+    var stripLocked=!stSchedLoaded;
+    var sz=document.getElementById('st-sched-zone');
+    var tz=document.getElementById('st-strip-zone');
+    if(sz) sz.classList.toggle('locked',schedLocked);
+    if(tz) tz.classList.toggle('locked',stripLocked);
+  }
+  window.stUpdateZoneLocks=stUpdateZoneLocks;
+
+  window.stGetRows=function(){return stRows;};
+  window.stUpdateCountdown=stUpdateCountdown;
+  window.stInit=function(){
+    stLoad();
+    if(stSchedLoaded) stShowStat('st-sched-stat','ok','✓ loaded');
+    if(stStripLoaded) stShowStat('st-strip-stat','ok','✓ loaded');
+    stUpdateZoneLocks();
+    stRender();stRenderLog();stRenderNav();
+  };
+})();
+
+// ── TOOL 4: DOOD CONSOLIDATOR ──
+(function(){
+'use strict';
+var DOOD_KEY='settools_dood';
+var doodState={departments:{},collapsed:{}};
+var STATUS_STD=['arrived','ready','on set','dismissed','wrapped'];
+var STATUS_HMU=['approved','applied','ready','on set','dismissed','wrapped'];
+
+function isHmuDept(n){return /hmu|hair\b|makeup|make-?up/i.test(n);}
+function getFlow(n){return isHmuDept(n)?STATUS_HMU:STATUS_STD;}
+function todayMMDD(){var n=accurateNow();return pad(n.getMonth()+1)+'/'+pad(n.getDate());}
+function isWorkCode(c){return c==='SW'||c==='W'||c==='WF'||c==='SWF';}
+function itemIsToday(item){var t=todayMMDD();return !!(item.codes&&item.codes[t]&&isWorkCode(item.codes[t]));}
+
+function dsSave(){try{localStorage.setItem(DOOD_KEY,JSON.stringify(doodState));}catch(e){}}
+function dsLoad(){
+  try{var s=localStorage.getItem(DOOD_KEY);if(s)doodState=JSON.parse(s);}catch(e){}
+  if(!doodState.departments)doodState.departments={};
+  if(!doodState.collapsed)doodState.collapsed={};
+}
+function mkId(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+
+function getTodayScenes(){
+  var rows=window.stGetRows?window.stGetRows():[];
+  var nums=rows.map(function(r){return r.num;}).filter(Boolean);
+  return nums.length?'Sc '+nums.join(' · '):'';
+}
+function getTodayShootDay(){
+  var el=document.getElementById('uhv-shootDay');
+  if(el&&el.textContent&&el.textContent!=='--') return el.textContent.trim().split(' ')[0];
+  return '';
+}
+
+function doodRender(){
+  var body=document.getElementById('dood-body');
+  var info=document.getElementById('dood-info');
+  if(!body) return;
+  var depts=Object.keys(doodState.departments);
+  if(info) info.textContent=depts.length?depts.length+' dept'+(depts.length!==1?'s':'')+' loaded':'No DooDs loaded';
+  if(!depts.length){body.innerHTML='<div class="dood-empty">Upload a DooD PDF to get started — one department at a time</div>';return;}
+  var sd=getTodayShootDay();var sc=getTodayScenes();
+  var todayStr='TODAY'+(sd?' · Day '+sd:'')+(sc?' · '+sc:'');
+  var html='<div class="dood-today-bar"><span class="dood-today-lbl">'+esc(todayStr)+'</span></div>';
+  depts.forEach(function(deptName){
+    var dept=doodState.departments[deptName];
+    var collapsed=!!doodState.collapsed[deptName];
+    var todayItems=dept.items.filter(itemIsToday);
+    var otherItems=dept.items.filter(function(i){return !itemIsToday(i);});
+    var flow=getFlow(deptName);
+    html+='<div class="dood-dept" data-dept="'+esc(deptName)+'">'
+      +'<div class="dood-dept-hdr">'
+        +'<span class="dood-dept-chevron">'+(collapsed?'▶':'▼')+'</span>'
+        +'<span class="dood-dept-name">'+esc(deptName)+'</span>'
+        +'<span class="dood-dept-ver">v'+dept.version+' · '+esc(dept.uploadedAt)+'</span>'
+        +(todayItems.length?'<span class="dood-dept-count">'+todayItems.length+' today</span>':'')
+      +'</div>'
+      +'<div class="dood-dept-body"'+(collapsed?' style="display:none"':'')+'>';
+    if(todayItems.length){
+      html+='<div class="dood-section-lbl">TODAY</div>';
+      todayItems.forEach(function(item){html+=renderDoodItem(deptName,item,flow,todayMMDD());});
+    } else {
+      html+='<div class="dood-none-today">Nothing scheduled today</div>';
+    }
+    if(otherItems.length){
+      html+='<div class="dood-all-toggle">▶ All items ('+otherItems.length+')</div>'
+        +'<div class="dood-all-body" style="display:none">';
+      otherItems.forEach(function(item){html+=renderDoodItem(deptName,item,flow,null);});
+      html+='</div>';
+    }
+    html+='</div></div>';
+  });
+  body.innerHTML=html;
+}
+
+function renderDoodItem(deptName,item,flow,todayDate){
+  var code=todayDate&&item.codes?item.codes[todayDate]:'';
+  var curIdx=item.status?flow.indexOf(item.status):-1;
+  var chips=flow.map(function(s,i){
+    var active=item.status===s;
+    var done=curIdx>=0&&i<curIdx;
+    return '<span class="dood-chip'+(active?' active':'')+(done?' done':'')+'" data-status="'+esc(s)+'">'+esc(s)+'</span>';
+  }).join('');
+  return '<div class="dood-item" data-id="'+esc(item.id)+'">'
+    +'<span class="dood-item-name" title="'+esc(item.name)+'">'+esc(item.name)+'</span>'
+    +(code?'<span class="dood-code-badge dood-code-'+code.toLowerCase()+'">'+esc(code)+'</span>':'')
+    +'<div class="dood-status-row">'+chips+'</div>'
+    +'</div>';
+}
+
+var DOOD_PROMPT='You are a film production data extractor. Extract all data from this Days Out of Days (DooD) PDF and return ONLY valid JSON, no other text:\n{"department":"string (dept name from header e.g. Wardrobe, HMU, Cast/BG/Vehicle, Stunts, Art Department)","generatedDate":"string","items":[{"name":"string","codes":{"MM/DD":"code"},"startDate":"MM/DD","finishDate":"MM/DD","totalDays":number}]}\nCode values: SW=Start Work, W=Work, H=Hold, WF=Work Finish, SWF=Start Work Finish, T=Travel. Only include dates where item has a code. Extract every item from ALL pages.';
+
+function doodRunExtract(b64){
+  var info=document.getElementById('dood-info');
+  if(info) info.textContent='Extracting…';
+  fetch('/api/proxy',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:8192,
+      messages:[{role:'user',content:[
+        {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+        {type:'text',text:DOOD_PROMPT}
+      ]}]})
+  }).then(function(r){return r.json();}).then(function(d){
+    if(d.error){if(info) info.textContent='Error: '+(d.error.message||'unknown');return;}
+    var text=(d.content&&d.content[0]&&d.content[0].text)||'';
+    var m=text.match(/\{[\s\S]*\}/);
+    if(!m){if(info) info.textContent='Parse error — no JSON found';return;}
+    var parsed;try{parsed=JSON.parse(m[0]);}catch(e){if(info) info.textContent='Parse error: '+e.message;return;}
+    var deptName=String(parsed.department||'Unknown').trim();
+    var existing=doodState.departments[deptName];
+    var version=existing?existing.version+1:1;
+    var now=accurateNow();
+    var uploadedAt=pad(now.getHours())+':'+pad(now.getMinutes());
+    var items=(parsed.items||[]).map(function(it){
+      return{id:mkId(),name:String(it.name||'').trim(),codes:it.codes||{},
+        startDate:it.startDate||'',finishDate:it.finishDate||'',totalDays:it.totalDays||1,status:null};
+    });
+    doodState.departments[deptName]={dept:deptName,version:version,uploadedAt:uploadedAt,
+      generatedDate:parsed.generatedDate||'',items:items};
+    dsSave();doodRender();
+    if(info) info.textContent=deptName+' v'+version+' · '+items.length+' items';
+  }).catch(function(e){if(info) info.textContent='Error: '+e.message;});
+}
+
+window.doodUploadClick=function(){var inp=document.getElementById('dood-pdf-input');if(inp)inp.click();};
+window.doodClearAll=function(){
+  if(!Object.keys(doodState.departments).length) return;
+  doodState={departments:{},collapsed:{}};dsSave();doodRender();
+};
+
+window.doodInit=function(){
+  dsLoad();
+  var body=document.getElementById('dood-body');
+  if(body){
+    body.addEventListener('click',function(e){
+      var chip=e.target.closest('.dood-chip');
+      if(chip){
+        var itemEl=chip.closest('.dood-item');var deptEl=chip.closest('.dood-dept');
+        if(!itemEl||!deptEl) return;
+        var dept=doodState.departments[deptEl.dataset.dept];if(!dept) return;
+        var item=dept.items.find(function(i){return i.id===itemEl.dataset.id;});if(!item) return;
+        item.status=item.status===chip.dataset.status?null:chip.dataset.status;
+        dsSave();doodRender();return;
+      }
+      var hdr=e.target.closest('.dood-dept-hdr');
+      if(hdr){
+        var deptEl=hdr.closest('.dood-dept');
+        if(deptEl){doodState.collapsed[deptEl.dataset.dept]=!doodState.collapsed[deptEl.dataset.dept];dsSave();doodRender();}
+        return;
+      }
+      var tog=e.target.closest('.dood-all-toggle');
+      if(tog){
+        var next=tog.nextElementSibling;
+        if(next){var open=next.style.display==='none';next.style.display=open?'block':'none';
+          tog.textContent=(open?'▼':'▶')+' All items ('+next.querySelectorAll('.dood-item').length+')';}
+        return;
+      }
+    });
+  }
+  var inp=document.getElementById('dood-pdf-input');
+  if(inp){
+    inp.addEventListener('change',function(){
+      if(!this.files[0]) return;
+      if(location.protocol==='file:'){var info=document.getElementById('dood-info');if(info) info.textContent='Use http://localhost:5000';return;}
+      var reader=new FileReader();
+      reader.onload=function(ev){doodRunExtract(ev.target.result.split(',')[1]);};
+      reader.readAsDataURL(this.files[0]);this.value='';
+    });
+  }
+  doodRender();
+};
+})();
+
+// ── INSTANTIATE TRACKERS ──
+var castTracker=makeTracker({
+  tableId:'cast-sg',tbodyId:'cast-sg-body',timersId:'cast-timers',
+  warnId:'cast-warn',saveIndId:'cast-save-ind',
+  pdfZoneId:'cast-pdf-zone',pdfInputId:'cast-pdf-input',pdfStatusId:'cast-pdf-status',
+  storageKey:'settools_cast',extractMode:'cast',rolePlaceholder:'Character',
+  arrivalScrollId:'cast-arr-scroll',arrivalCountId:'cast-arr-count',
+  uploadModeId:'cast-um'
+});
+var crewTracker=makeTracker({
+  tableId:'crew-sg',tbodyId:'crew-sg-body',timersId:'crew-timers',
+  warnId:'crew-warn',saveIndId:'crew-save-ind',
+  pdfZoneId:'crew-pdf-zone',pdfInputId:'crew-pdf-input',pdfStatusId:'crew-pdf-status',
+  storageKey:'settools_crew',extractMode:'crew',rolePlaceholder:'Role / Dept',
+  arrivalScrollId:'crew-arr-scroll',arrivalCountId:'crew-arr-count',
+  uploadModeId:'crew-um'
+});
+
+// ── INIT ──
+uhLoad();
+sbLoad();
+castTracker.init();
+crewTracker.init();
+stInit();
+doodInit();
+renderSceneBar();
+showPage('home');
+</script>
+</body>
+</html>
